@@ -12,6 +12,7 @@
 [![Tests Passing](https://img.shields.io/badge/Automated_Tests-113%2F113_Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Coverage](https://img.shields.io/badge/Code_Coverage-84%25-success?style=for-the-badge)](https://vitest.dev/)
 [![SRS Compliance](https://img.shields.io/badge/SRS_v1.1-20%2F20_FRs_Verified-blueviolet?style=for-the-badge)](./REQUIREMENTS_TRACEABILITY.md)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Online_HTTPS-success?style=for-the-badge&logo=google-chrome&logoColor=white)](https://2e859973307c0b.lhr.life)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 <p align="center">
@@ -19,7 +20,10 @@
   Full Role-Based Access Control &bull; Concurrency-Safe Bed Allocation &bull; Real-Time Visual Grid &bull; 10 Administrative Reports &bull; Tamper-Evident Audit Trail
 </p>
 
-[🌐 Live Local Instance](http://localhost:3000) &bull; [🔑 Demo Credentials](#-live-demonstration--test-credentials) &bull; [📐 System Architecture](#-system-architecture--diagrams) &bull; [🧪 Testing Matrix](#-academic-testing--verification-suite) &bull; [📚 Documentation Index](#-software-engineering-documentation-index)
+### 🌐 **[CLICK HERE FOR PUBLIC LIVE DEMO: https://2e859973307c0b.lhr.life](https://2e859973307c0b.lhr.life)**
+*(Accessible worldwide on any browser, phone, or laptop &bull; Pre-configured one-click credentials on login screen)*
+
+[🌐 Public Live Demo](https://2e859973307c0b.lhr.life) &bull; [🔑 Demo Credentials](#-live-demonstration--test-credentials) &bull; [📐 System Architecture](#-system-architecture--diagrams) &bull; [🧪 Testing Matrix](#-academic-testing--verification-suite) &bull; [📚 Documentation Index](#-software-engineering-documentation-index)
 
 ---
 
@@ -75,7 +79,8 @@ The database is pre-seeded with rich test records across all roles. The login sc
 | **Resident Student 2** | `student2` | `Student@123` | `priya.patel@hostel.edu` | Priya Patel (R102). Marked `INELIGIBLE` for negative allocation testing (WB-AL-02). |
 | **Resident Student 3** | `student3` | `Student@123` | `amit.kumar@hostel.edu` | Amit Kumar (R103). Partially paid fee record for balance recalculation testing. |
 
-> **Direct Login URL:** [http://localhost:3000/login](http://localhost:3000/login)
+> **🌐 Public Live Demo URL:** [https://2e859973307c0b.lhr.life/login](https://2e859973307c0b.lhr.life/login) *(Works on any device without installation)*  
+> **💻 Local URL:** [http://localhost:3000/login](http://localhost:3000/login)
 
 ---
 
