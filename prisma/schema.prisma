@@ -1,0 +1,257 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  passwordHash String
+  role         String        @default("RESIDENT") // ADMIN, WARDEN, RESIDENT
+  status       String        @default("ACTIVE")   // ACTIVE, INACTIVE
+  name         String
+  email        String?       @unique
+  phone        String?
+  residentId   String?       @unique
+  resident     Resident?     @relation(fields: [residentId], references: [id])
+  notifications Notification[]
+  auditLogs    AuditLog[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Resident {
+  id                  String               @id @default(cuid())
+  studentId           String               @unique
+  name                String
+  email               String               @unique
+  phone               String
+  department          String
+  course              String
+  gender              String?              @default("MALE")
+  emergencyContact    String?
+  eligibilityStatus   String               @default("ELIGIBLE") // ELIGIBLE, INELIGIBLE
+  status              String               @default("ACTIVE")   // ACTIVE, INACTIVE
+  user                User?
+  allocations         Allocation[]
+  feeRecords          FeeRecord[]
+  payments            Payment[]
+  leaveRequests       LeaveRequest[]
+  complaints          Complaint[]
+  maintenanceRequests MaintenanceRequest[]
+  visitors            Visitor[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+}
+
+model Hostel {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  address     String?
+  blocks      Block[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Block {
+  id          String   @id @default(cuid())
+  hostelId    String
+  hostel      Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  name        String
+  code        String
+  gender      String   @default("COED") // MALE, FEMALE, COED
+  description String?
+  floors      Floor[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([hostelId, name])
+  @@unique([hostelId, code])
+}
+
+model Floor {
+  id          String   @id @default(cuid())
+  blockId     String
+  block       Block    @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  floorNumber Int
+  name        String
+  rooms       Room[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([blockId, floorNumber])
+}
+
+model Room {
+  id         String   @id @default(cuid())
+  floorId    String
+  floor      Floor    @relation(fields: [floorId], references: [id], onDelete: Cascade)
+  roomNumber String
+  capacity   Int      @default(2)
+  roomType   String   @default("DOUBLE") // SINGLE, DOUBLE, TRIPLE
+  status     String   @default("ACTIVE") // ACTIVE, MAINTENANCE
+  beds       Bed[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([floorId, roomNumber])
+}
+
+model Bed {
+  id                String       @id @default(cuid())
+  roomId            String
+  room              Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  bedNumber         String       // e.g. "B-1", "B-2", "B-12"
+  configuredStatus  String       @default("AVAILABLE") // AVAILABLE, UNAVAILABLE
+  allocations       Allocation[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@unique([roomId, bedNumber])
+}
+
+model Allocation {
+  id             String    @id @default(cuid())
+  residentId     String
+  resident       Resident  @relation(fields: [residentId], references: [id])
+  bedId          String
+  bed            Bed       @relation(fields: [bedId], references: [id])
+  status         String    @default("ACTIVE") // ACTIVE, CLOSED
+  allocationDate DateTime  @default(now())
+  checkInDate    DateTime?
+  checkOutDate   DateTime?
+  allocatedBy    String
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // For unique active bed allocation constraint in database
+  activeBedId    String?   @unique // set to bedId when ACTIVE, set to null when CLOSED
+}
+
+model FeeRecord {
+  id           String    @id @default(cuid())
+  residentId   String
+  resident     Resident  @relation(fields: [residentId], references: [id])
+  feeType      String    // e.g. "Hostel Maintenance & Room Rent"
+  academicTerm String    @default("2026-Fall")
+  totalAmount  Float
+  amountPaid   Float     @default(0.0)
+  balance      Float
+  status       String    @default("PENDING") // PENDING, PARTIALLY_PAID, PAID
+  dueDate      DateTime
+  payments     Payment[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Payment {
+  id              String    @id @default(cuid())
+  feeRecordId     String
+  feeRecord       FeeRecord @relation(fields: [feeRecordId], references: [id], onDelete: Cascade)
+  residentId      String
+  resident        Resident  @relation(fields: [residentId], references: [id])
+  amount          Float
+  paymentDate     DateTime  @default(now())
+  paymentMethod   String    @default("BANK_TRANSFER") // CASH, BANK_TRANSFER, UPI, CHEQUE
+  referenceNumber String?
+  recordedBy      String
+  notes           String?
+  createdAt       DateTime  @default(now())
+}
+
+model LeaveRequest {
+  id             String    @id @default(cuid())
+  residentId     String
+  resident       Resident  @relation(fields: [residentId], references: [id])
+  fromDate       DateTime
+  toDate         DateTime
+  reason         String
+  status         String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  reviewedBy     String?
+  reviewComments String?
+  reviewedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Complaint {
+  id              String    @id @default(cuid())
+  residentId      String
+  resident        Resident  @relation(fields: [residentId], references: [id])
+  category        String    // Cleanliness, Noise, Facilities, Internet, Roommate, Other
+  title           String
+  description     String
+  status          String    @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, REJECTED
+  priority        String    @default("MEDIUM")
+  resolvedBy      String?
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model MaintenanceRequest {
+  id              String    @id @default(cuid())
+  residentId      String?
+  resident        Resident? @relation(fields: [residentId], references: [id])
+  category        String    // PLUMBING, ELECTRICAL, CARPENTRY, APPLIANCE, OTHER
+  location        String    // e.g. "Block A - Room 101"
+  description     String
+  status          String    @default("PENDING") // PENDING, IN_PROGRESS, RESOLVED, CANCELLED
+  priority        String    @default("MEDIUM") // LOW, MEDIUM, HIGH
+  assignedTo      String?
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Visitor {
+  id            String    @id @default(cuid())
+  residentId    String
+  resident      Resident  @relation(fields: [residentId], references: [id])
+  visitorName   String
+  phone         String
+  relationship  String    @default("Parent/Guardian")
+  visitDate     DateTime  @default(now())
+  checkInTime   DateTime  @default(now())
+  checkOutTime  DateTime?
+  purpose       String
+  idProofType   String?
+  idProofNumber String?
+  recordedBy    String
+  createdAt     DateTime  @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String   @default("INFO") // INFO, SUCCESS, WARNING, ALERT
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id])
+  username      String
+  action        String   // ALLOCATION, CHECK_IN, CHECK_OUT, RESIDENT_REGISTRATION, RESIDENT_UPDATE, FEE_UPDATE, LEAVE_REVIEW, COMPLAINT_UPDATE, MAINTENANCE_UPDATE, VISITOR_RECORD
+  entityType    String   // Allocation, Resident, FeeRecord, LeaveRequest, Bed, etc.
+  entityId      String?
+  previousValue String?  // JSON formatted or text
+  newValue      String?  // JSON formatted or text
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+}
