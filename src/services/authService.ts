@@ -1,5 +1,5 @@
 import prisma from '@/lib/prisma';
-import { verifyPassword, createSessionToken, type UserSession } from '@/lib/auth';
+import { verifyPassword, hashPassword, createSessionToken, type UserSession } from '@/lib/auth';
 import { auditLog } from './auditService';
 
 export interface LoginResult {
@@ -96,5 +96,63 @@ export async function login(username: string, password: string, ipAddress?: stri
     role: user.role,
     user: sessionUser,
     token,
+  };
+}
+
+/**
+ * Allows an authenticated user to change their own password after verifying the current one.
+ */
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; code: string; message: string }> {
+  if (!currentPassword || !currentPassword.trim()) {
+    return { success: false, code: 'ERR_MANDATORY', message: 'Current password is required' };
+  }
+  if (!newPassword || newPassword.trim().length < 6) {
+    return {
+      success: false,
+      code: 'ERR_VALIDATION',
+      message: 'New password must be at least 6 characters long',
+    };
+  }
+  if (currentPassword === newPassword) {
+    return {
+      success: false,
+      code: 'ERR_VALIDATION',
+      message: 'New password must be different from your current password',
+    };
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    return { success: false, code: 'NOT_FOUND', message: 'Account not found' };
+  }
+
+  const isMatch = await verifyPassword(currentPassword, user.passwordHash);
+  if (!isMatch) {
+    return { success: false, code: 'ERR_INVALID', message: 'Current password is incorrect' };
+  }
+
+  const passwordHash = await hashPassword(newPassword.trim());
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash },
+  });
+
+  await auditLog({
+    userId: user.id,
+    username: user.username,
+    action: 'PASSWORD_CHANGE',
+    entityType: 'User',
+    entityId: user.id,
+    newValue: { updatedBySelf: true },
+  });
+
+  return {
+    success: true,
+    code: 'SUCCESS',
+    message: 'Your password has been updated securely',
   };
 }

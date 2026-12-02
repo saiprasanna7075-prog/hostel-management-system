@@ -17,6 +17,8 @@ import { getResidents, getResidentById } from '../src/services/residentService';
 import { getHostelStructure, saveHostel } from '../src/services/structureService';
 import { getAllocations } from '../src/services/allocationService';
 import { getUserNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '../src/services/notificationService';
+import { changePassword } from '../src/services/authService';
+import { hashPassword } from '../src/lib/auth';
 
 describe('Admin User Management & Comprehensive Service Integration', () => {
   let adminSession: any;
@@ -206,5 +208,34 @@ describe('Admin User Management & Comprehensive Service Integration', () => {
       await markNotificationAsRead(notifs[0].id, user!.id);
     }
     await markAllNotificationsAsRead(user!.id);
+  });
+
+  it('changePassword: verifies current password, rejects short/mismatch, updates securely', async () => {
+    const tempHash = await hashPassword('Initial@123');
+    const pwUser = await prisma.user.create({
+      data: {
+        username: `pw_test_${Date.now().toString().slice(-5)}`,
+        passwordHash: tempHash,
+        name: 'Password Change User',
+        role: 'WARDEN',
+        status: 'ACTIVE',
+      },
+    });
+
+    const wrongCurr = await changePassword(pwUser.id, 'WrongPass', 'NewPass@123');
+    expect(wrongCurr.success).toBe(false);
+    expect(wrongCurr.code).toBe('ERR_INVALID');
+
+    const tooShort = await changePassword(pwUser.id, 'Initial@123', '123');
+    expect(tooShort.success).toBe(false);
+    expect(tooShort.code).toBe('ERR_VALIDATION');
+
+    const samePass = await changePassword(pwUser.id, 'Initial@123', 'Initial@123');
+    expect(samePass.success).toBe(false);
+    expect(samePass.code).toBe('ERR_VALIDATION');
+
+    const ok = await changePassword(pwUser.id, 'Initial@123', 'StrongNew@456');
+    expect(ok.success).toBe(true);
+    expect(ok.code).toBe('SUCCESS');
   });
 });

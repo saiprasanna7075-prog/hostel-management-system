@@ -23,7 +23,12 @@ import {
   Menu,
   X,
   ChevronRight,
-  User as UserIcon,
+  Settings,
+  Sun,
+  Moon,
+  Command,
+  ChevronDown,
+  Sparkles,
 } from 'lucide-react';
 
 interface CurrentUser {
@@ -34,6 +39,24 @@ interface CurrentUser {
   resident?: any;
 }
 
+const ROUTE_TITLES: Record<string, string> = {
+  '/dashboard': 'Dashboard Overview',
+  '/dashboard/residents': 'Resident Management',
+  '/dashboard/structure': 'Hostel Structure',
+  '/dashboard/availability': 'Bed Availability Grid',
+  '/dashboard/allocations': 'Bed Allocations & Check-In/Out',
+  '/dashboard/fees': 'Fee Management & Receipts',
+  '/dashboard/leave': 'Leave Requests',
+  '/dashboard/complaints': 'Complaints & Grievances',
+  '/dashboard/maintenance': 'Maintenance Requests',
+  '/dashboard/visitors': 'Visitor Records',
+  '/dashboard/search': 'Global Search',
+  '/dashboard/reports': 'Reports & Analytics',
+  '/dashboard/audit': 'System Audit Trail',
+  '/dashboard/users': 'User Accounts & Credentials',
+  '/dashboard/settings': 'Profile & Settings',
+};
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -43,9 +66,20 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [commandQuery, setCommandQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
+    // Sync initial theme from DOM
+    if (document.documentElement.classList.contains('light')) {
+      setTheme('light');
+    } else {
+      setTheme('dark');
+    }
+
     fetch('/api/auth/me')
       .then((res) => {
         if (!res.ok) throw new Error('Unauthenticated');
@@ -65,6 +99,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
     loadNotifications();
   }, [router]);
+
+  // Ctrl+K / Cmd+K Command Palette Shortcut
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowCommandPalette((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setShowCommandPalette(false);
+        setShowProfileMenu(false);
+        setShowNotifications(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const toggleTheme = () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    localStorage.setItem('hms_theme', nextTheme);
+    if (nextTheme === 'dark') {
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.classList.add('light');
+    }
+  };
 
   const loadNotifications = () => {
     fetch('/api/notifications')
@@ -109,10 +172,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-[#060913] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-sm font-medium text-slate-600">Loading session...</p>
+          <div className="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-3 shadow-lg shadow-cyan-500/20" />
+          <p className="text-sm font-medium text-slate-300">Initializing Hostel MS Command Center...</p>
         </div>
       </div>
     );
@@ -120,105 +183,152 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (!user) return null;
 
-  // Role-based Nav items
   const navItems = [
     {
       label: 'Dashboard',
       href: '/dashboard',
       icon: LayoutDashboard,
+      color: 'text-cyan-400',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Residents',
       href: '/dashboard/residents',
       icon: Users,
+      color: 'text-indigo-400',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Hostel Structure',
       href: '/dashboard/structure',
       icon: Building2,
+      color: 'text-violet-400',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Bed Availability',
       href: '/dashboard/availability',
       icon: Grid3X3,
+      color: 'text-emerald-400',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Bed Allocations',
       href: '/dashboard/allocations',
       icon: CheckSquare,
+      color: 'text-teal-400',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Fee Management',
       href: '/dashboard/fees',
       icon: CreditCard,
+      color: 'text-amber-400',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Leave Requests',
       href: '/dashboard/leave',
       icon: CalendarDays,
+      color: 'text-sky-400',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Complaints',
       href: '/dashboard/complaints',
       icon: MessageSquareWarning,
+      color: 'text-rose-400',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Maintenance',
       href: '/dashboard/maintenance',
       icon: Wrench,
+      color: 'text-orange-400',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Visitor Records',
       href: '/dashboard/visitors',
       icon: UserCheck,
+      color: 'text-lime-400',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Search Records',
       href: '/dashboard/search',
       icon: Search,
+      color: 'text-cyan-300',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Reports & Analytics',
       href: '/dashboard/reports',
       icon: FileBarChart,
+      color: 'text-fuchsia-400',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Audit Trail',
       href: '/dashboard/audit',
       icon: History,
+      color: 'text-purple-400',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'User Accounts',
       href: '/dashboard/users',
       icon: Shield,
+      color: 'text-pink-400',
       roles: ['ADMIN'],
+    },
+    {
+      label: 'Settings',
+      href: '/dashboard/settings',
+      icon: Settings,
+      color: 'text-teal-300',
+      roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
   ];
 
   const allowedNavItems = navItems.filter((item) => item.roles.includes(user.role));
 
+  // Page Title & Breadcrumb
+  const currentTitle =
+    ROUTE_TITLES[pathname] ||
+    (pathname.startsWith('/dashboard/residents/') ? 'Resident Dossier' : 'Hostel Portal');
+
+  const roleBadgeClass =
+    user.role === 'ADMIN'
+      ? 'bg-violet-500/20 text-violet-300 border-violet-500/40'
+      : user.role === 'WARDEN'
+      ? 'bg-teal-500/20 text-teal-300 border-teal-500/40'
+      : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+
+  const filteredCommands = allowedNavItems.filter((item) =>
+    item.label.toLowerCase().includes(commandQuery.trim().toLowerCase())
+  );
+
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
+    <div className="min-h-screen flex flex-col md:flex-row">
       {/* Mobile Header */}
-      <div className="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow">
-        <div className="flex items-center gap-2">
-          <Building2 className="w-6 h-6 text-teal-400" />
-          <span className="font-bold text-base tracking-tight">HostelMS</span>
+      <div className="md:hidden bg-[#070b17] text-white px-4 py-3 flex items-center justify-between border-b border-slate-800/80 shadow-lg">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center">
+            <Building2 className="w-4 h-4 text-white" />
+          </div>
+          <span className="font-bold text-sm tracking-tight">
+            Hostel <span className="text-cyan-400">MS Pro</span>
+          </span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={toggleTheme}
+            className="p-1.5 text-slate-300 hover:text-cyan-400 rounded-lg"
+            title="Toggle Dark/Light Theme"
+          >
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+          </button>
           <button
             onClick={() => setShowNotifications(!showNotifications)}
             className="relative p-1.5 text-slate-300 hover:text-white"
@@ -241,32 +351,39 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Sidebar (Desktop + Mobile Drawer) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-200 transform transition-transform duration-200 ease-in-out md:translate-x-0 md:static md:inset-auto md:flex md:flex-col ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#070b17] text-slate-200 border-r border-slate-800/80 transform transition-transform duration-200 ease-in-out md:translate-x-0 md:static md:inset-auto md:flex md:flex-col ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand */}
-        <div className="h-16 px-6 bg-slate-950 flex items-center gap-3 border-b border-slate-800">
-          <div className="w-8 h-8 rounded-lg bg-teal-600 flex items-center justify-center shadow">
+        <div className="h-16 px-5 bg-[#050811] flex items-center gap-3 border-b border-slate-800/80">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-teal-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
             <Building2 className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="font-bold text-sm tracking-wide text-white leading-none">Hostel MS</h1>
-            <span className="text-[10px] text-teal-400 uppercase tracking-widest font-semibold">
+            <h1 className="font-extrabold text-sm tracking-tight text-white leading-none flex items-center gap-1">
+              Hostel <span className="text-cyan-400">MS</span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-gradient-to-r from-violet-600 to-cyan-500 text-white font-bold">
+                PRO
+              </span>
+            </h1>
+            <span className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold mt-1 block">
               {user.role} Portal
             </span>
           </div>
         </div>
 
         {/* User Card in Sidebar */}
-        <div className="px-5 py-4 border-b border-slate-800/80 bg-slate-900/60">
+        <div className="px-4 py-3.5 border-b border-slate-800/70 bg-slate-900/40">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-teal-400 font-semibold text-sm">
-              {user.name.charAt(0)}
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 p-0.5 flex-shrink-0">
+              <div className="w-full h-full rounded-full bg-[#090e1c] flex items-center justify-center text-cyan-300 font-bold text-sm">
+                {user.name.charAt(0)}
+              </div>
             </div>
-            <div className="overflow-hidden">
+            <div className="overflow-hidden flex-1">
               <p className="text-xs font-semibold text-white truncate">{user.name}</p>
-              <span className="inline-block mt-0.5 px-1.5 py-0.2 bg-teal-950 text-teal-400 border border-teal-800/60 text-[10px] font-medium rounded">
+              <span className={`inline-block mt-0.5 px-1.5 py-0.2 border text-[9px] font-bold rounded ${roleBadgeClass}`}>
                 {user.role}
               </span>
             </div>
@@ -274,36 +391,40 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {allowedNavItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isActive =
+              item.href === '/dashboard'
+                ? pathname === '/dashboard'
+                : pathname === item.href || pathname.startsWith(item.href + '/');
+
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition ${
+                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-teal-600 text-white shadow-sm'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-gradient-to-r from-cyan-500/20 via-teal-500/15 to-indigo-500/20 text-white border border-cyan-500/40 shadow-[0_0_20px_-6px_rgba(6,182,212,0.5)]'
+                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100 border border-transparent'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-300' : item.color}`} />
                 <span className="flex-1 truncate">{item.label}</span>
-                {isActive && <ChevronRight className="w-3.5 h-3.5 opacity-80" />}
+                {isActive && <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />}
               </Link>
             );
           })}
         </nav>
 
         {/* Sidebar Footer Logout */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950">
+        <div className="p-3 border-t border-slate-800/80 bg-[#050811]">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-rose-300 hover:bg-rose-950/40 hover:text-rose-200 transition"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-500/15 hover:text-rose-200 border border-transparent hover:border-rose-500/30 transition"
           >
-            <LogOut className="w-4 h-4" />
+            <LogOut className="w-4 h-4 text-rose-400" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -312,31 +433,77 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
         {/* Top Header Navigation (Desktop) */}
-        <header className="hidden md:flex h-16 bg-white border-b border-slate-200 px-8 items-center justify-between sticky top-0 z-30 shadow-sm">
-          {/* Global Search Bar */}
-          <form onSubmit={handleSearchSubmit} className="relative w-96">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search residents, rooms, beds, allocations..."
-              className="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent transition"
-            />
-          </form>
+        <header className="hidden md:flex h-16 bg-white/95 dark:bg-[#090e1c]/90 backdrop-blur-xl border-b border-slate-200 px-5 lg:px-8 items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
+          {/* Left: Page Title & Breadcrumb Navigation */}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium whitespace-nowrap">
+              <Link href="/dashboard" className="hover:text-cyan-400 transition flex-shrink-0">
+                Hostel MS
+              </Link>
+              <ChevronRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
+              <span className="text-cyan-600 dark:text-cyan-400 font-semibold truncate">{currentTitle}</span>
+            </div>
+            <p className="text-sm font-bold text-slate-900 truncate">{currentTitle}</p>
+          </div>
 
-          {/* Right Action Icons & Profile */}
-          <div className="flex items-center gap-4">
+          {/* Center: Global Search + Command Palette Trigger */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <form onSubmit={handleSearchSubmit} className="relative hidden lg:block w-56 xl:w-72">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-cyan-500" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search residents, rooms, beds..."
+                className="w-full pl-9 pr-14 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 transition"
+              />
+              <button
+                type="button"
+                onClick={() => setShowCommandPalette(true)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded border border-slate-300 dark:border-slate-700 hover:text-cyan-400 flex items-center gap-0.5"
+                title="Open Quick Command Launcher (Ctrl+K)"
+              >
+                <Command className="w-2.5 h-2.5" />K
+              </button>
+            </form>
+            <button
+              type="button"
+              onClick={() => setShowCommandPalette(true)}
+              className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-cyan-500 transition"
+              title="Quick Search & Command Palette (Ctrl+K)"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Right Action Icons & Profile Menu */}
+          <div className="flex items-center gap-2.5 flex-shrink-0">
+            {/* Theme Switcher */}
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-slate-600 transition"
+              title={theme === 'dark' ? 'Switch to Clean Light Mode' : 'Switch to Colorful Dark Mode'}
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-600" />
+              )}
+            </button>
+
             {/* Notification Bell */}
             <div className="relative">
               <button
-                onClick={() => setShowNotifications(!showNotifications)}
-                className="relative p-2 rounded-full text-slate-600 hover:bg-slate-100 transition"
+                onClick={() => {
+                  setShowNotifications(!showNotifications);
+                  setShowProfileMenu(false);
+                }}
+                className="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-slate-600 transition"
                 title="Notifications"
               >
-                <Bell className="w-5 h-5" />
+                <Bell className="w-4 h-4 text-cyan-500" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-4 h-4 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-r from-rose-500 to-pink-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">
                     {unreadCount}
                   </span>
                 )}
@@ -344,13 +511,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
               {/* Notification Dropdown */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
+                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
                   <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                    <span className="font-semibold text-xs text-slate-800">Notifications</span>
+                    <span className="font-bold text-xs text-slate-900">Notifications</span>
                     {unreadCount > 0 && (
                       <button
                         onClick={handleMarkAllRead}
-                        className="text-[11px] text-teal-600 hover:underline font-medium"
+                        className="text-[11px] text-cyan-600 hover:underline font-semibold"
                       >
                         Mark all as read
                       </button>
@@ -358,12 +525,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
                     {notifications.length === 0 ? (
-                      <div className="p-4 text-center text-xs text-slate-500">No notifications</div>
+                      <div className="p-5 text-center text-xs text-slate-500">All caught up! No alerts.</div>
                     ) : (
                       notifications.slice(0, 8).map((n) => (
                         <div
                           key={n.id}
-                          className={`p-3 text-xs ${n.isRead ? 'bg-white' : 'bg-teal-50/60'}`}
+                          className={`p-3 text-xs ${n.isRead ? '' : 'bg-teal-50/60'}`}
                         >
                           <p className="font-semibold text-slate-900">{n.title}</p>
                           <p className="text-slate-600 text-[11px] mt-0.5">{n.message}</p>
@@ -378,22 +545,139 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               )}
             </div>
 
-            {/* Profile Pill */}
-            <div className="flex items-center gap-2 pl-3 border-l border-slate-200">
-              <div className="text-right">
-                <span className="block text-xs font-semibold text-slate-900">{user.name}</span>
-                <span className="block text-[10px] text-slate-500">{user.role}</span>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">
-                {user.name.charAt(0)}
-              </div>
+            {/* Interactive Profile Menu */}
+            <div className="relative pl-2 border-l border-slate-200">
+              <button
+                onClick={() => {
+                  setShowProfileMenu(!showProfileMenu);
+                  setShowNotifications(false);
+                }}
+                className="flex items-center gap-2.5 py-1 px-2 rounded-xl hover:bg-slate-100 transition"
+              >
+                <div className="text-right">
+                  <span className="block text-xs font-bold text-slate-900">{user.name}</span>
+                  <span className="block text-[10px] font-semibold text-cyan-600 dark:text-cyan-400">{user.role}</span>
+                </div>
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 text-white flex items-center justify-center text-xs font-bold shadow">
+                  {user.name.charAt(0)}
+                </div>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+              </button>
+
+              {showProfileMenu && (
+                <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden py-1.5 text-xs">
+                  <div className="px-4 py-2.5 border-b border-slate-200">
+                    <p className="font-bold text-slate-900 truncate">{user.name}</p>
+                    <p className="font-mono text-[11px] text-slate-500">@{user.username}</p>
+                  </div>
+                  <Link
+                    href="/dashboard/settings"
+                    onClick={() => setShowProfileMenu(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-slate-50 font-medium"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-cyan-500" />
+                    <span>Profile & Security Settings</span>
+                  </Link>
+                  <button
+                    onClick={() => {
+                      toggleTheme();
+                      setShowProfileMenu(false);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-slate-50 font-medium text-left"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Colorful'}</span>
+                  </button>
+                  <div className="my-1 border-t border-slate-200" />
+                  <button
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2.5 px-4 py-2 text-rose-600 hover:bg-rose-50 font-semibold text-left"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>
 
         {/* Main Content Body */}
-        <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 md:p-7 max-w-7xl w-full mx-auto">{children}</main>
       </div>
+
+      {/* Quick Command Palette Modal (Ctrl+K) */}
+      {showCommandPalette && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center pt-20 p-4"
+          onClick={() => setShowCommandPalette(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-[#0d1324] border border-cyan-500/40 shadow-[0_25px_70px_-15px_rgba(6,182,212,0.35)] overflow-hidden text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-3.5 border-b border-slate-800 flex items-center gap-2.5">
+              <Search className="w-4 h-4 text-cyan-400" />
+              <input
+                type="text"
+                autoFocus
+                value={commandQuery}
+                onChange={(e) => setCommandQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && commandQuery.trim() && filteredCommands.length === 0) {
+                    setShowCommandPalette(false);
+                    router.push(`/dashboard/search?q=${encodeURIComponent(commandQuery.trim())}`);
+                  } else if (e.key === 'Enter' && filteredCommands.length > 0) {
+                    setShowCommandPalette(false);
+                    router.push(filteredCommands[0].href);
+                  }
+                }}
+                placeholder="Jump to module or press Enter to search records..."
+                className="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+              />
+              <button
+                onClick={() => setShowCommandPalette(false)}
+                className="px-2 py-0.5 text-[10px] font-mono bg-slate-800 text-slate-400 rounded"
+              >
+                ESC
+              </button>
+            </div>
+            <div className="max-h-72 overflow-y-auto p-2 space-y-1">
+              {filteredCommands.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.href}
+                    onClick={() => {
+                      setShowCommandPalette(false);
+                      router.push(item.href);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-200 transition text-left"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 ${item.color}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
+                  </button>
+                );
+              })}
+              {commandQuery.trim() && (
+                <button
+                  onClick={() => {
+                    setShowCommandPalette(false);
+                    router.push(`/dashboard/search?q=${encodeURIComponent(commandQuery.trim())}`);
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 transition text-left mt-1"
+                >
+                  <span>Search database for &quot;{commandQuery}&quot;</span>
+                  <Search className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

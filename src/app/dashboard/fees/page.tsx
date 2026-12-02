@@ -12,8 +12,10 @@ import {
   X,
   User,
   Receipt,
+  Printer,
 } from 'lucide-react';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
+import { FeeCollectionRing } from '@/components/Charts';
 
 export default function FeesPage() {
   const [feeRecords, setFeeRecords] = useState<any[]>([]);
@@ -30,6 +32,7 @@ export default function FeesPage() {
   const [refNumber, setRefNumber] = useState('');
   const [paymentNotes, setPaymentNotes] = useState('');
   const [paymentSubmitting, setPaymentSubmitting] = useState(false);
+  const [receiptFee, setReceiptFee] = useState<any>(null);
 
   const [showCreateFeeModal, setShowCreateFeeModal] = useState(false);
   const [createFeeForm, setCreateFeeForm] = useState({
@@ -204,26 +207,29 @@ export default function FeesPage() {
       )}
 
       {/* Financial KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-indigo-500 shadow-sm min-w-0">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
             Total Dues Assigned
           </span>
-          <p className="text-2xl font-bold text-slate-900">{formatCurrency(totalAmountDue)}</p>
+          <p className="text-2xl font-extrabold text-slate-900 tabular-nums truncate">{formatCurrency(totalAmountDue)}</p>
           <span className="text-[11px] text-slate-400">Total billed charges</span>
         </div>
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1">
-            Total Collections Paid
-          </span>
-          <p className="text-2xl font-bold text-emerald-600">{formatCurrency(totalAmountPaid)}</p>
-          <span className="text-[11px] text-slate-400">Received & cleared</span>
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-sm flex items-center justify-between gap-3 min-w-0 overflow-hidden">
+          <div className="min-w-0">
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
+              Total Collections Paid
+            </span>
+            <p className="text-2xl font-extrabold text-emerald-600 tabular-nums truncate">{formatCurrency(totalAmountPaid)}</p>
+            <span className="text-[11px] text-slate-400">Received & cleared</span>
+          </div>
+          <FeeCollectionRing paid={totalAmountPaid} total={totalAmountDue} />
         </div>
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-rose-500 shadow-sm min-w-0">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
             Outstanding Balance
           </span>
-          <p className="text-2xl font-bold text-rose-600">{formatCurrency(totalOutstanding)}</p>
+          <p className="text-2xl font-extrabold text-rose-600 tabular-nums truncate">{formatCurrency(totalOutstanding)}</p>
           <span className="text-[11px] text-slate-400">Pending collections</span>
         </div>
       </div>
@@ -287,7 +293,7 @@ export default function FeesPage() {
                   <th className="py-3 px-4 text-right">Paid</th>
                   <th className="py-3 px-4 text-right">Balance</th>
                   <th className="py-3 px-4 text-center">Status</th>
-                  {isStaff && <th className="py-3 px-4 text-right">Action</th>}
+                  <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -302,13 +308,13 @@ export default function FeesPage() {
                       <span className="text-[11px] text-slate-400">{f.academicTerm}</span>
                     </td>
                     <td className="py-3 px-4 text-slate-600">{formatDate(f.dueDate)}</td>
-                    <td className="py-3 px-4 text-right font-medium text-slate-900">
+                    <td className="py-3 px-4 text-right font-medium text-slate-900 tabular-nums">
                       {formatCurrency(f.totalAmount)}
                     </td>
-                    <td className="py-3 px-4 text-right text-emerald-700 font-medium">
+                    <td className="py-3 px-4 text-right text-emerald-700 font-medium tabular-nums">
                       {formatCurrency(f.amountPaid)}
                     </td>
-                    <td className="py-3 px-4 text-right font-bold text-rose-600">
+                    <td className="py-3 px-4 text-right font-bold text-rose-600 tabular-nums">
                       {formatCurrency(f.balance)}
                     </td>
                     <td className="py-3 px-4 text-center">
@@ -324,24 +330,35 @@ export default function FeesPage() {
                         {f.status.replace('_', ' ')}
                       </span>
                     </td>
-                    {isStaff && (
-                      <td className="py-3 px-4 text-right">
-                        {f.status !== 'PAID' ? (
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        {f.payments && f.payments.length > 0 && (
                           <button
-                            onClick={() => openPaymentModal(f)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-teal-600 hover:bg-teal-500 text-white rounded font-semibold text-[11px] shadow-xs transition"
+                            onClick={() => setReceiptFee(f)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 rounded font-semibold text-[11px] transition"
+                            title="View & Print Payment Receipt"
                           >
-                            <DollarSign className="w-3 h-3" />
-                            <span>Record Payment</span>
+                            <Receipt className="w-3 h-3" />
+                            <span>Receipt</span>
                           </button>
-                        ) : (
-                          <span className="text-[10px] text-emerald-600 font-semibold flex items-center justify-end gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Cleared</span>
-                          </span>
                         )}
-                      </td>
-                    )}
+                        {isStaff &&
+                          (f.status !== 'PAID' ? (
+                            <button
+                              onClick={() => openPaymentModal(f)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-teal-600 hover:bg-teal-500 text-white rounded font-semibold text-[11px] shadow-xs transition"
+                            >
+                              <DollarSign className="w-3 h-3" />
+                              <span>Record Payment</span>
+                            </button>
+                          ) : (
+                            <span className="text-[10px] text-emerald-600 font-semibold inline-flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Cleared</span>
+                            </span>
+                          ))}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -526,6 +543,134 @@ export default function FeesPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Official Printable Fee Receipt Modal */}
+      {receiptFee && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setReceiptFee(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between no-print">
+              <div className="flex items-center gap-2">
+                <Receipt className="w-4 h-4 text-cyan-500" />
+                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+                  Official Fee Payment Receipt
+                </h2>
+              </div>
+              <button onClick={() => setReceiptFee(null)} className="text-slate-400 hover:text-slate-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-5 text-xs">
+              <div className="flex items-start justify-between border-b border-slate-200 pb-4">
+                <div>
+                  <h3 className="text-base font-extrabold text-slate-900">HOSTEL MANAGEMENT SYSTEM</h3>
+                  <p className="text-[11px] text-slate-500">Centralized Residential Office & Accounts</p>
+                </div>
+                <div className="text-right">
+                  <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                    {receiptFee.status}
+                  </span>
+                  <p className="text-[10px] font-mono text-slate-400 mt-1">REF: {receiptFee.id.slice(-8).toUpperCase()}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Resident Name</span>
+                  <span className="font-bold text-slate-900">{receiptFee.resident?.name}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Student ID</span>
+                  <span className="font-mono font-bold text-slate-900">{receiptFee.resident?.studentId}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Fee Category</span>
+                  <span className="font-semibold text-slate-800">{receiptFee.feeType}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase font-bold text-slate-400 block">Academic Term</span>
+                  <span className="font-semibold text-slate-800">{receiptFee.academicTerm}</span>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-bold text-slate-900 uppercase tracking-wider text-[11px] mb-2">
+                  Payment Installment History
+                </h4>
+                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th className="py-2 px-3">Date</th>
+                        <th className="py-2 px-3">Method / Ref</th>
+                        <th className="py-2 px-3 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {receiptFee.payments?.map((p: any) => (
+                        <tr key={p.id}>
+                          <td className="py-2 px-3 text-slate-700">{formatDateTime(p.paymentDate)}</td>
+                          <td className="py-2 px-3 text-slate-600 font-mono text-[11px]">
+                            {p.paymentMethod} {p.referenceNumber ? `(${p.referenceNumber})` : ''}
+                          </td>
+                          <td className="py-2 px-3 text-right font-bold text-emerald-600 tabular-nums">
+                            {formatCurrency(p.amount)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 tabular-nums">
+                <div className="flex justify-between text-slate-600">
+                  <span>Total Billed Amount:</span>
+                  <span className="font-semibold text-slate-900">{formatCurrency(receiptFee.totalAmount)}</span>
+                </div>
+                <div className="flex justify-between text-emerald-700">
+                  <span>Total Paid to Date:</span>
+                  <span className="font-bold">{formatCurrency(receiptFee.amountPaid)}</span>
+                </div>
+                <div
+                  className={`flex justify-between pt-1.5 border-t border-slate-200 font-bold text-sm ${
+                    receiptFee.balance <= 0 ? 'text-emerald-600' : 'text-rose-600'
+                  }`}
+                >
+                  <span>Remaining Balance:</span>
+                  <span>{formatCurrency(receiptFee.balance)}</span>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 no-print">
+                <button
+                  type="button"
+                  onClick={() => setReceiptFee(null)}
+                  className="px-4 py-2 border border-slate-300 rounded-xl font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 bg-slate-900 text-white rounded-xl font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print / Save PDF</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

@@ -15,6 +15,7 @@ import {
   PieChart,
 } from 'lucide-react';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { OccupancyDonutChart, BlockCapacityBarChart } from '@/components/Charts';
 
 export default function ReportsPage() {
   const [activeReport, setActiveReport] = useState<string>('occupancy');
@@ -136,6 +137,26 @@ export default function ReportsPage() {
                     </span>
                     <p className="text-2xl font-bold text-teal-900 mt-1">{reportData.occupancyPercentage}%</p>
                     <span className="text-[10px] text-teal-600 font-mono">(Occupied/Total &times; 100)</span>
+                  </div>
+                </div>
+
+                {/* Visual Charts inside Occupancy Report */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+                  <div className="p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-4">
+                      Bed Allocation Ratio
+                    </h3>
+                    <OccupancyDonutChart
+                      available={reportData.availableBeds || 0}
+                      occupied={reportData.occupiedBeds || 0}
+                      total={reportData.totalBeds || 0}
+                    />
+                  </div>
+                  <div className="p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-4">
+                      Capacity Visualization by Wing
+                    </h3>
+                    <BlockCapacityBarChart blocks={reportData.breakdownByBlock || []} />
                   </div>
                 </div>
 
