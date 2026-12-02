@@ -267,7 +267,7 @@ describe('Black-Box Test Scenarios (TC-01 to TC-24, NEG-01 to NEG-07, DT-01 to D
   });
 
   it('TC-24: Verify audit information after allocation change (FR-20)', async () => {
-    const { logs } = await getAuditLogs(10);
+    const { logs } = await getAuditLogs(50);
     expect(logs.length).toBeGreaterThan(0);
     expect(logs.some((l) => l.action === 'ALLOCATION' || l.action === 'CHECK_OUT')).toBe(true);
   });

@@ -552,7 +552,7 @@ export default function FeesPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 !mt-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setReceiptFee(null)}
         >
           <div
