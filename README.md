@@ -9,21 +9,21 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Prisma ORM](https://img.shields.io/badge/Prisma_ORM-5.22-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
 [![SQLite 3NF](https://img.shields.io/badge/Database-SQLite_3NF-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tests Passing](https://img.shields.io/badge/Automated_Tests-113%2F113_Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Tests Passing](https://img.shields.io/badge/Automated_Tests-114%2F114_Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Coverage](https://img.shields.io/badge/Code_Coverage-84%25-success?style=for-the-badge)](https://vitest.dev/)
 [![SRS Compliance](https://img.shields.io/badge/SRS_v1.1-20%2F20_FRs_Verified-blueviolet?style=for-the-badge)](./REQUIREMENTS_TRACEABILITY.md)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Online_HTTPS-success?style=for-the-badge&logo=google-chrome&logoColor=white)](https://2bdd046096c5da.lhr.life)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Online_HTTPS-success?style=for-the-badge&logo=google-chrome&logoColor=white)](https://c1758b4ecbde75.app.lhr.life)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 <p align="center">
   <b>A comprehensive, production-ready web application built for academic rigor and commercial excellence.</b><br>
-  Full Role-Based Access Control &bull; Concurrency-Safe Bed Allocation &bull; Real-Time Visual Grid &bull; 10 Administrative Reports &bull; Tamper-Evident Audit Trail
+  Obsidian Colorful Dark UI &bull; Interactive SVG Charts &bull; Concurrency-Safe Bed Allocation &bull; Ctrl+K Command Palette &bull; Printable Fee Receipts &bull; 10 Reports
 </p>
 
-### 🌐 **[CLICK HERE FOR PUBLIC LIVE DEMO: https://2bdd046096c5da.lhr.life](https://2bdd046096c5da.lhr.life)**
-*(Accessible worldwide on any browser, phone, or laptop &bull; Pre-configured one-click credentials on login screen)*
+### 🌐 **[CLICK HERE FOR PUBLIC LIVE DEMO: https://c1758b4ecbde75.app.lhr.life](https://c1758b4ecbde75.app.lhr.life)**
+*(Accessible from any browser, phone, or laptop while tunnel is active &bull; Pre-configured 1-click credentials on login screen)*
 
-[🌐 Public Live Demo](https://2bdd046096c5da.lhr.life) &bull; [🔑 Demo Credentials](#-live-demonstration--test-credentials) &bull; [📐 System Architecture](#-system-architecture--diagrams) &bull; [🧪 Testing Matrix](#-academic-testing--verification-suite) &bull; [📚 Documentation Index](#-software-engineering-documentation-index)
+[🌐 Public Live Demo](https://c1758b4ecbde75.app.lhr.life) &bull; [🔑 Demo Credentials](#-live-demonstration--test-credentials) &bull; [📐 System Architecture](#-system-architecture--diagrams) &bull; [🧪 Testing Matrix](#-academic-testing--verification-suite) &bull; [📚 Documentation Index](#-software-engineering-documentation-index)
 
 ---
 
@@ -61,7 +61,8 @@
 * ⚡ **Bulk Student Credential Generator:** Single-click batch provisioning for hundreds of residents with auto-generated logins (`stu-xxxx`) and CSV credential slip export.
 * 💰 **Double-Entry Fee Tracking:** Automatic balance recalculation (`Balance = Total Due - Sum(Payments)`), receipt numbering, and multi-installment records.
 * 📝 **Leave & Grievance Workflows:** Digital leave request applications with warden approval/rejection remarks, and ticket-based complaint resolution.
-* 📊 **10 Executive Reports & CSV Export:** Occupancy rates, financial dues, resident rosters, and audit records with one-click instant CSV data downloads.
+* 📊 **Interactive SVG Analytics & 10 CSV Reports:** Live Bed Status Donut Chart, Block Capacity Bar Chart, Fee Collection Ring, plus 10 executive reports with instant CSV downloads.
+* 🎨 **Obsidian Colorful Dark UI + Light Toggle:** Deep midnight aesthetic with jewel-toned glowing status badges, **`Ctrl+K` Quick Command Palette**, dynamic **Breadcrumbs**, **Official Printable Fee Receipts**, and **`/dashboard/settings`** with self-service password security.
 * 🕵️ **Immutable Historical Audit Trail:** Append-only log with timestamp, actor attribution, action tags, and JSON before/after diff tracking.
 
 ---
@@ -79,7 +80,7 @@ The database is pre-seeded with rich test records across all roles. The login sc
 | **Resident Student 2** | `student2` | `Student@123` | `priya.patel@hostel.edu` | Priya Patel (R102). Marked `INELIGIBLE` for negative allocation testing (WB-AL-02). |
 | **Resident Student 3** | `student3` | `Student@123` | `amit.kumar@hostel.edu` | Amit Kumar (R103). Partially paid fee record for balance recalculation testing. |
 
-> **🌐 Public Live Demo URL:** [https://2bdd046096c5da.lhr.life/login](https://2bdd046096c5da.lhr.life/login) *(Works on any device without installation)*  
+> **🌐 Public Live Demo URL:** [https://c1758b4ecbde75.app.lhr.life/login](https://c1758b4ecbde75.app.lhr.life/login) *(Works on any device without installation while tunnel is active)*  
 > **💻 Local URL:** [http://localhost:3000/login](http://localhost:3000/login)
 
 ---
@@ -294,7 +295,7 @@ The application satisfies **100% of all 20 Functional Requirements (FR-01 to FR-
 The repository contains an exhaustive academic verification harness built with **Vitest 2.1.9** and the **V8 Code Coverage Engine**:
 
 ```bash
-# Run all 113 automated test cases
+# Run all 114 automated test cases
 npm test
 
 # Run tests with complete statement and branch coverage report
@@ -308,13 +309,11 @@ npm run test:coverage
  ✓ tests/concurrency-and-nonfunctional.test.ts (5 tests)
  ✓ tests/whitebox-units.test.ts (33 tests)
  ✓ tests/whitebox-basis-paths.test.ts (21 tests)
- ✓ tests/user-and-admin-services.test.ts (13 tests)
+ ✓ tests/user-and-admin-services.test.ts (14 tests)
  ✓ tests/blackbox-scenarios.test.ts (32 tests)
 
  Test Files  6 passed (6)
-      Tests  113 passed (113)
-   Coverage  83.92% Functions | 81.82% Statements
-   Duration  3.51s
+      Tests  114 passed (114)
 ```
 
 * **Basis Path Testing:** Cyclomatic complexity analysis $V(G) = E - N + 2P$ verifying independent execution paths.
