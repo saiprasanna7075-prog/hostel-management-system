@@ -52,10 +52,10 @@ export async function search(
       where: {
         id: caller.residentId,
         OR: [
-          { name: { contains: query } },
-          { studentId: { contains: query } },
-          { department: { contains: query } },
-          { course: { contains: query } },
+          { name: { contains: query, mode: 'insensitive' } },
+          { studentId: { contains: query, mode: 'insensitive' } },
+          { department: { contains: query, mode: 'insensitive' } },
+          { course: { contains: query, mode: 'insensitive' } },
         ],
       },
       include: {
@@ -83,11 +83,11 @@ export async function search(
     prisma.resident.findMany({
       where: {
         OR: [
-          { name: { contains: query } },
-          { studentId: { contains: query } },
-          { email: { contains: query } },
-          { phone: { contains: query } },
-          { department: { contains: query } },
+          { name: { contains: query, mode: 'insensitive' } },
+          { studentId: { contains: query, mode: 'insensitive' } },
+          { email: { contains: query, mode: 'insensitive' } },
+          { phone: { contains: query, mode: 'insensitive' } },
+          { department: { contains: query, mode: 'insensitive' } },
         ],
       },
       include: {
@@ -98,8 +98,8 @@ export async function search(
     prisma.room.findMany({
       where: {
         OR: [
-          { roomNumber: { contains: query } },
-          { floor: { block: { name: { contains: query } } } },
+          { roomNumber: { contains: query, mode: 'insensitive' } },
+          { floor: { block: { name: { contains: query, mode: 'insensitive' } } } },
         ],
       },
       include: {
@@ -110,7 +110,7 @@ export async function search(
     }),
     prisma.bed.findMany({
       where: {
-        bedNumber: { contains: query },
+        bedNumber: { contains: query, mode: 'insensitive' },
       },
       include: {
         room: { include: { floor: { include: { block: true } } } },
@@ -121,9 +121,9 @@ export async function search(
     prisma.allocation.findMany({
       where: {
         OR: [
-          { resident: { name: { contains: query } } },
-          { resident: { studentId: { contains: query } } },
-          { bed: { bedNumber: { contains: query } } },
+          { resident: { name: { contains: query, mode: 'insensitive' } } },
+          { resident: { studentId: { contains: query, mode: 'insensitive' } } },
+          { bed: { bedNumber: { contains: query, mode: 'insensitive' } } },
         ],
       },
       include: {

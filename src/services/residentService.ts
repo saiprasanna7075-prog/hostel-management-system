@@ -197,10 +197,10 @@ export async function getResidents(filters?: {
   if (filters?.search) {
     const s = filters.search.trim();
     where.OR = [
-      { name: { contains: s } },
-      { studentId: { contains: s } },
-      { email: { contains: s } },
-      { phone: { contains: s } },
+      { name: { contains: s, mode: 'insensitive' } },
+      { studentId: { contains: s, mode: 'insensitive' } },
+      { email: { contains: s, mode: 'insensitive' } },
+      { phone: { contains: s, mode: 'insensitive' } },
     ];
   }
 
