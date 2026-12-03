@@ -8,11 +8,11 @@
 [![TypeScript 5](https://img.shields.io/badge/TypeScript-5.6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Prisma ORM](https://img.shields.io/badge/Prisma_ORM-5.22-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://www.prisma.io/)
-[![SQLite 3NF](https://img.shields.io/badge/Database-SQLite_3NF-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![PostgreSQL 3NF](https://img.shields.io/badge/Database-Neon_PostgreSQL_3NF-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.tech/)
 [![Tests Passing](https://img.shields.io/badge/Automated_Tests-114%2F114_Passed-brightgreen?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Coverage](https://img.shields.io/badge/Code_Coverage-84%25-success?style=for-the-badge)](https://vitest.dev/)
 [![SRS Compliance](https://img.shields.io/badge/SRS_v1.1-20%2F20_FRs_Verified-blueviolet?style=for-the-badge)](./REQUIREMENTS_TRACEABILITY.md)
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Online_HTTPS-success?style=for-the-badge&logo=google-chrome&logoColor=white)](https://c1758b4ecbde75.app.lhr.life)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Vercel_24%2F7_Online-black?style=for-the-badge&logo=vercel&logoColor=white)](https://hostel-management-system-eight-sigma.vercel.app)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 <p align="center">
@@ -20,10 +20,10 @@
   Obsidian Colorful Dark UI &bull; Interactive SVG Charts &bull; Concurrency-Safe Bed Allocation &bull; Ctrl+K Command Palette &bull; Printable Fee Receipts &bull; 10 Reports
 </p>
 
-### 🌐 **[CLICK HERE FOR PUBLIC LIVE DEMO: https://c1758b4ecbde75.app.lhr.life](https://c1758b4ecbde75.app.lhr.life)**
-*(Accessible from any browser, phone, or laptop while tunnel is active &bull; Pre-configured 1-click credentials on login screen)*
+### 🌐 **[CLICK HERE FOR LIVE 24/7 DEMO: https://hostel-management-system-eight-sigma.vercel.app](https://hostel-management-system-eight-sigma.vercel.app)**
+*(Hosted 24/7 on Vercel + Neon Postgres &bull; Works on any laptop or mobile browser worldwide &bull; 1-click demo credentials on login screen)*
 
-[🌐 Public Live Demo](https://c1758b4ecbde75.app.lhr.life) &bull; [🔑 Demo Credentials](#-live-demonstration--test-credentials) &bull; [📐 System Architecture](#-system-architecture--diagrams) &bull; [🧪 Testing Matrix](#-academic-testing--verification-suite) &bull; [📚 Documentation Index](#-software-engineering-documentation-index)
+[🌐 Public Live Demo](https://hostel-management-system-eight-sigma.vercel.app) &bull; [🔑 Demo Credentials](#-live-demonstration--test-credentials) &bull; [📐 System Architecture](#-system-architecture--diagrams) &bull; [🧪 Testing Matrix](#-academic-testing--verification-suite) &bull; [📚 Documentation Index](#-software-engineering-documentation-index)
 
 ---
 
@@ -80,7 +80,7 @@ The database is pre-seeded with rich test records across all roles. The login sc
 | **Resident Student 2** | `student2` | `Student@123` | `priya.patel@hostel.edu` | Priya Patel (R102). Marked `INELIGIBLE` for negative allocation testing (WB-AL-02). |
 | **Resident Student 3** | `student3` | `Student@123` | `amit.kumar@hostel.edu` | Amit Kumar (R103). Partially paid fee record for balance recalculation testing. |
 
-> **🌐 Public Live Demo URL:** [https://c1758b4ecbde75.app.lhr.life/login](https://c1758b4ecbde75.app.lhr.life/login) *(Works on any device without installation while tunnel is active)*  
+> **🌐 Live 24/7 Production URL:** [https://hostel-management-system-eight-sigma.vercel.app/login](https://hostel-management-system-eight-sigma.vercel.app/login) *(Works on any laptop or phone worldwide, anytime)*  
 > **💻 Local URL:** [http://localhost:3000/login](http://localhost:3000/login)
 
 ---
@@ -101,7 +101,7 @@ cp .env.example .env
 
 ### 3. Initialize Database & Seed
 ```bash
-# Push Prisma schema to local SQLite database
+# Push Prisma schema to PostgreSQL (Neon / local Postgres)
 npx prisma db push
 
 # Populate with realistic demonstration records across all modules
