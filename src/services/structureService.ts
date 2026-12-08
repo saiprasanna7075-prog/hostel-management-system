@@ -201,12 +201,16 @@ export async function getHostelStructure(allowedBlockIds?: string[]) {
     include: {
       blocks: {
         where: allowedBlockIds !== undefined ? { id: { in: allowedBlockIds } } : undefined,
+        orderBy: { name: 'asc' },
         include: {
           floors: {
+            orderBy: { floorNumber: 'asc' },
             include: {
               rooms: {
+                orderBy: { roomNumber: 'asc' },
                 include: {
                   beds: {
+                    orderBy: { bedNumber: 'asc' },
                     include: {
                       allocations: {
                         where: { status: 'ACTIVE' },
@@ -222,4 +226,273 @@ export async function getHostelStructure(allowedBlockIds?: string[]) {
       },
     },
   });
+}
+
+function getFloorOrdinalName(num: number): string {
+  if (num === 0) return 'Ground Floor';
+  const mod100 = num % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `Floor ${num}`;
+  switch (num % 10) {
+    case 1:
+      return num === 1 ? 'First Floor' : `${num}st Floor`;
+    case 2:
+      return num === 2 ? 'Second Floor' : `${num}nd Floor`;
+    case 3:
+      return num === 3 ? 'Third Floor' : `${num}rd Floor`;
+    default:
+      return `Floor ${num}`;
+  }
+}
+
+export function buildBedLabel(index: number, style: 'LETTERS' | 'NUMBERS'): string {
+  if (style === 'NUMBERS') {
+    return `B${index + 1}`;
+  }
+  // A, B, C... Z, then B27+
+  if (index < 26) {
+    return String.fromCharCode(65 + index);
+  }
+  return `B${index + 1}`;
+}
+
+/**
+ * Bulk-generates Floors, Rooms, and Beds for a Block in one fast batch.
+ * Works for Admin (any block) and Warden (assigned blocks enforced at API layer).
+ */
+export async function bulkGenerateStructure(
+  staff: { role: string; username: string; userId?: string },
+  data: {
+    blockId: string;
+    startFloorNumber?: number;
+    floorCount: number;
+    roomsPerFloor: number;
+    roomStartNumber?: number;
+    roomNumberingMode?: 'FLOOR_SERIES' | 'CONTINUOUS';
+    roomPrefix?: string;
+    bedsPerRoom: number;
+    bedStyle?: 'LETTERS' | 'NUMBERS';
+  }
+) {
+  if (staff.role !== 'ADMIN' && staff.role !== 'WARDEN') {
+    return { success: false, code: 'DENIED', message: 'Unauthorized' };
+  }
+
+  const blockId = data.blockId?.trim();
+  if (!blockId) {
+    return { success: false, code: 'ERR_MANDATORY', message: 'Please select a hostel block' };
+  }
+
+  const block = await prisma.block.findUnique({
+    where: { id: blockId },
+    include: { hostel: true },
+  });
+  if (!block) {
+    return { success: false, code: 'ERR_NOT_FOUND', message: 'Selected block does not exist' };
+  }
+
+  const startFloorNumber = Number.isFinite(Number(data.startFloorNumber))
+    ? Math.max(0, Math.min(50, Math.floor(Number(data.startFloorNumber))))
+    : 1;
+  const floorCount = Math.floor(Number(data.floorCount) || 0);
+  const roomsPerFloor = Math.floor(Number(data.roomsPerFloor) || 0);
+  const roomStartNumber = Math.max(1, Math.floor(Number(data.roomStartNumber) || 101));
+  const bedsPerRoom = Math.floor(Number(data.bedsPerRoom) || 0);
+  const mode = data.roomNumberingMode === 'CONTINUOUS' ? 'CONTINUOUS' : 'FLOOR_SERIES';
+  const bedStyle = data.bedStyle === 'NUMBERS' ? 'NUMBERS' : 'LETTERS';
+  const prefix = (data.roomPrefix || '').trim();
+
+  if (floorCount < 1 || floorCount > 30) {
+    return { success: false, code: 'ERR_VALIDATION', message: 'Number of floors must be between 1 and 30' };
+  }
+  if (roomsPerFloor < 1 || roomsPerFloor > 100) {
+    return { success: false, code: 'ERR_VALIDATION', message: 'Rooms per floor must be between 1 and 100' };
+  }
+  if (bedsPerRoom < 1 || bedsPerRoom > 12) {
+    return { success: false, code: 'ERR_VALIDATION', message: 'Beds per room must be between 1 and 12' };
+  }
+
+  const totalPlannedBeds = floorCount * roomsPerFloor * bedsPerRoom;
+  if (totalPlannedBeds > 1500) {
+    return {
+      success: false,
+      code: 'ERR_VALIDATION',
+      message: `Planned batch creates ${totalPlannedBeds} beds. Maximum per batch is 1,500 beds.`,
+    };
+  }
+
+  const roomType =
+    bedsPerRoom === 1 ? 'SINGLE' : bedsPerRoom === 2 ? 'DOUBLE' : bedsPerRoom === 3 ? 'TRIPLE' : 'DORM';
+
+  let createdFloors = 0;
+  let createdRooms = 0;
+  let createdBeds = 0;
+
+  await prisma.$transaction(async (tx) => {
+    for (let fIdx = 0; fIdx < floorCount; fIdx++) {
+      const floorNumber = startFloorNumber + fIdx;
+
+      let floor = await tx.floor.findFirst({
+        where: { blockId: block.id, floorNumber },
+      });
+
+      if (!floor) {
+        floor = await tx.floor.create({
+          data: {
+            blockId: block.id,
+            floorNumber,
+            name: getFloorOrdinalName(floorNumber),
+          },
+        });
+        createdFloors++;
+      }
+
+      const existingRooms = await tx.room.findMany({
+        where: { floorId: floor.id },
+        select: { id: true, roomNumber: true },
+      });
+      const existingRoomMap = new Map(existingRooms.map((r) => [r.roomNumber, r.id]));
+
+      const floorStartNum =
+        mode === 'CONTINUOUS'
+          ? roomStartNumber + fIdx * roomsPerFloor
+          : roomStartNumber >= 100
+          ? roomStartNumber + fIdx * 100
+          : floorNumber * 100 + roomStartNumber;
+
+      const roomsToCreate: Array<{ floorId: string; roomNumber: string; capacity: number; roomType: string }> = [];
+      const desiredRoomNumbers: string[] = [];
+
+      for (let rIdx = 0; rIdx < roomsPerFloor; rIdx++) {
+        const roomNumber = `${prefix}${floorStartNum + rIdx}`;
+        desiredRoomNumbers.push(roomNumber);
+        if (!existingRoomMap.has(roomNumber)) {
+          roomsToCreate.push({
+            floorId: floor.id,
+            roomNumber,
+            capacity: bedsPerRoom,
+            roomType,
+          });
+        }
+      }
+
+      if (roomsToCreate.length > 0) {
+        await tx.room.createMany({ data: roomsToCreate });
+        createdRooms += roomsToCreate.length;
+      }
+
+      const allFloorRooms = await tx.room.findMany({
+        where: { floorId: floor.id, roomNumber: { in: desiredRoomNumbers } },
+        include: { beds: { select: { bedNumber: true } } },
+      });
+
+      const bedsToCreate: Array<{ roomId: string; bedNumber: string; configuredStatus: string }> = [];
+      for (const room of allFloorRooms) {
+        const existingBedNames = new Set(room.beds.map((b) => b.bedNumber));
+        for (let bIdx = 0; bIdx < bedsPerRoom; bIdx++) {
+          const bedNumber = buildBedLabel(bIdx, bedStyle);
+          if (!existingBedNames.has(bedNumber)) {
+            bedsToCreate.push({
+              roomId: room.id,
+              bedNumber,
+              configuredStatus: 'AVAILABLE',
+            });
+          }
+        }
+      }
+
+      if (bedsToCreate.length > 0) {
+        await tx.bed.createMany({ data: bedsToCreate });
+        createdBeds += bedsToCreate.length;
+      }
+    }
+  });
+
+  await auditLog({
+    userId: staff.userId,
+    username: staff.username,
+    action: 'BULK_GENERATE_STRUCTURE',
+    entityType: 'Block',
+    entityId: block.id,
+    newValue: {
+      blockName: block.name,
+      createdFloors,
+      createdRooms,
+      createdBeds,
+      floorCount,
+      roomsPerFloor,
+      bedsPerRoom,
+      roomStartNumber,
+      mode,
+    },
+  });
+
+  return {
+    success: true,
+    code: 'SUCCESS',
+    message: `Generated ${createdFloors} floors, ${createdRooms} rooms, and ${createdBeds} beds in ${block.hostel.name} • ${block.name}!`,
+    stats: { createdFloors, createdRooms, createdBeds },
+  };
+}
+
+/**
+ * Adds multiple sequential beds (e.g., 2, 4, etc.) to an existing room at once.
+ */
+export async function bulkAddBedsToRoom(
+  staff: { role: string; username: string; userId?: string },
+  data: { roomId: string; count: number; prefix?: string; startNumber?: number; bedStyle?: 'LETTERS' | 'NUMBERS' }
+) {
+  if (staff.role !== 'ADMIN' && staff.role !== 'WARDEN') {
+    return { success: false, code: 'DENIED', message: 'Unauthorized' };
+  }
+  const room = await prisma.room.findUnique({
+    where: { id: data.roomId },
+    include: { beds: { select: { bedNumber: true } } },
+  });
+  if (!room) {
+    return { success: false, code: 'ERR_NOT_FOUND', message: 'Specified room does not exist' };
+  }
+
+  const count = Math.floor(Number(data.count) || 0);
+  if (count < 1 || count > 20) {
+    return { success: false, code: 'ERR_VALIDATION', message: 'Number of beds to add must be between 1 and 20' };
+  }
+
+  const existingNames = new Set(room.beds.map((b) => b.bedNumber));
+  const style = data.bedStyle === 'NUMBERS' ? 'NUMBERS' : 'LETTERS';
+  const startOffset = Math.max(0, (Number(data.startNumber) || 1) - 1);
+  const bedsToCreate: Array<{ roomId: string; bedNumber: string; configuredStatus: string }> = [];
+
+  let cursor = startOffset;
+  let safety = 0;
+  while (bedsToCreate.length < count && safety < 100) {
+    const label = data.prefix?.trim()
+      ? `${data.prefix.trim()}${cursor + 1}`
+      : buildBedLabel(cursor, style);
+    if (!existingNames.has(label)) {
+      existingNames.add(label);
+      bedsToCreate.push({ roomId: room.id, bedNumber: label, configuredStatus: 'AVAILABLE' });
+    }
+    cursor++;
+    safety++;
+  }
+
+  if (bedsToCreate.length > 0) {
+    await prisma.bed.createMany({ data: bedsToCreate });
+  }
+
+  await auditLog({
+    userId: staff.userId,
+    username: staff.username,
+    action: 'BULK_ADD_BEDS',
+    entityType: 'Room',
+    entityId: room.id,
+    newValue: { addedBeds: bedsToCreate.map((b) => b.bedNumber) },
+  });
+
+  return {
+    success: true,
+    code: 'SUCCESS',
+    message: `Added ${bedsToCreate.length} beds (${bedsToCreate.map((b) => b.bedNumber).join(', ')}) to Room ${room.roomNumber}`,
+    addedCount: bedsToCreate.length,
+  };
 }

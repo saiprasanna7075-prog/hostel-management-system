@@ -8,6 +8,8 @@ import {
   saveFloor,
   saveRoom,
   saveBed,
+  bulkGenerateStructure,
+  bulkAddBedsToRoom,
 } from '@/services/structureService';
 import { canStaffAccessBlock, getWardenScope } from '@/services/wardenScopeService';
 
@@ -53,12 +55,12 @@ export async function POST(req: NextRequest) {
 
     if (session.role === 'WARDEN') {
       let targetBlockId: string | null = null;
-      if (type === 'FLOOR' && data?.blockId) {
+      if ((type === 'FLOOR' || type === 'BULK_GENERATE') && data?.blockId) {
         targetBlockId = data.blockId;
       } else if (type === 'ROOM' && data?.floorId) {
         const fl = await prisma.floor.findUnique({ where: { id: data.floorId } });
         targetBlockId = fl?.blockId || null;
-      } else if (type === 'BED' && data?.roomId) {
+      } else if ((type === 'BED' || type === 'BULK_BEDS') && data?.roomId) {
         const rm = await prisma.room.findUnique({ where: { id: data.roomId }, include: { floor: true } });
         targetBlockId = rm?.floor?.blockId || null;
       }
@@ -90,6 +92,12 @@ export async function POST(req: NextRequest) {
         break;
       case 'BED':
         result = await saveBed(staff, data);
+        break;
+      case 'BULK_GENERATE':
+        result = await bulkGenerateStructure(staff, data);
+        break;
+      case 'BULK_BEDS':
+        result = await bulkAddBedsToRoom(staff, data);
         break;
       default:
         return NextResponse.json({ success: false, message: 'Invalid entity type' }, { status: 400 });

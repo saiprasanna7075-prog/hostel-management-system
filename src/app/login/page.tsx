@@ -172,17 +172,39 @@ export default function LoginPage() {
           src="/images/welcome-obsidian-crimson.jpg"
           alt="3D Obsidian Architectural Hostel Scene"
           className={`w-full h-full object-cover object-center transition-all duration-700 ${
-            enteredPortal ? 'opacity-20 scale-105 blur-sm' : 'opacity-80 scale-100'
+            enteredPortal ? 'opacity-20 scale-105 blur-sm' : 'opacity-90 scale-105'
           }`}
         />
-        {/* Clean negative-space center vignette & crimson ambient glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(10,10,12,0.58)_0%,rgba(10,10,12,0.88)_65%,rgba(10,10,12,0.97)_100%)]" />
-        <div className="absolute -top-32 left-1/4 w-[420px] h-[420px] rounded-full bg-[#FF003C]/12 blur-[130px]" />
-        <div className="absolute -bottom-32 right-1/4 w-[420px] h-[420px] rounded-full bg-[#E2E8F0]/10 blur-[140px]" />
+        {/* Clean negative-space center vignette & dynamic crimson ambient aura */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(10,10,12,0.42)_0%,rgba(10,10,12,0.78)_68%,rgba(10,10,12,0.94)_100%)]" />
+        <div className="absolute -top-32 left-1/4 w-[460px] h-[460px] rounded-full bg-[#FF003C]/16 blur-[130px] animate-pulse" />
+        <div className="absolute -bottom-32 right-1/4 w-[460px] h-[460px] rounded-full bg-[#E2E8F0]/12 blur-[140px] animate-pulse" />
+
+        {/* Animated Scanning Crimson Laser Horizon Beams */}
+        {!enteredPortal && (
+          <>
+            <div className="absolute top-[22%] inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[#FF003C]/35 to-transparent overflow-hidden">
+              <div className="w-1/3 h-full bg-gradient-to-r from-transparent via-[#FF003C] to-transparent animate-laser-sweep" />
+            </div>
+            <div className="absolute bottom-[20%] inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-[#E2E8F0]/25 to-transparent overflow-hidden">
+              <div
+                className="w-1/3 h-full bg-gradient-to-r from-transparent via-[#E2E8F0] to-transparent animate-laser-sweep"
+                style={{ animationDelay: '1.8s' }}
+              />
+            </div>
+
+            {/* Subtle Floating Accent Nodes */}
+            <span className="hidden sm:block absolute top-[18%] left-[12%] w-2 h-2 rounded-full bg-[#FF003C] shadow-[0_0_14px_#FF003C] animate-ping" />
+            <span
+              className="hidden sm:block absolute bottom-[24%] right-[14%] w-2 h-2 rounded-full bg-[#E2E8F0] shadow-[0_0_14px_#E2E8F0] animate-ping"
+              style={{ animationDelay: '1.2s' }}
+            />
+          </>
+        )}
       </div>
 
       {/* ===================================================================== */}
-      {/* STAGE 1: INTERACTIVE 3D OBSIDIAN / CHROME / CRIMSON WELCOME BOARD     */}
+      {/* STAGE 1: INTERACTIVE ANIMATED 3D OBSIDIAN / CHROME / CRIMSON WELCOME  */}
       {/* ===================================================================== */}
       {!enteredPortal ? (
         <div
@@ -191,8 +213,23 @@ export default function LoginPage() {
           onMouseMove={handleBoardMouseMove}
           onMouseLeave={resetBoardTilt}
         >
+          {/* Floating 3D Chrome/Crimson Telemetry Badges (Desktop/Tablet Periphery) */}
+          <div className="hidden lg:flex pointer-events-none absolute -top-7 -left-12 z-20 items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0A0A0C]/85 backdrop-blur-md border border-[#E2E8F0]/25 shadow-[0_12px_30px_rgba(0,0,0,0.65)] animate-float-card">
+            <span className="w-2 h-2 rounded-full bg-[#FF003C] animate-pulse shadow-[0_0_10px_#FF003C]" />
+            <span className="text-[11px] font-semibold text-[#E2E8F0] tracking-wide">
+              Smart-Lock Access Control
+            </span>
+          </div>
+
+          <div className="hidden lg:flex pointer-events-none absolute -bottom-6 -right-10 z-20 items-center gap-2 px-3.5 py-2 rounded-xl bg-[#0A0A0C]/85 backdrop-blur-md border border-[#FF003C]/40 shadow-[0_12px_30px_rgba(255,0,60,0.22)] animate-float-card-delayed">
+            <KeyRound className="w-3.5 h-3.5 text-[#FF003C]" />
+            <span className="text-[11px] font-semibold text-[#E2E8F0] tracking-wide">
+              Block-Scoped Live Grid
+            </span>
+          </div>
+
           <div
-            className="relative rounded-3xl bg-[#0A0A0C]/70 backdrop-blur-xl border border-[#E2E8F0]/20 shadow-[0_30px_100px_-20px_rgba(255,0,60,0.38),0_0_60px_-20px_rgba(226,232,240,0.18)] px-5 py-8 sm:p-12 text-center transition-transform duration-200 ease-out"
+            className="relative rounded-3xl bg-[#0A0A0C]/72 backdrop-blur-xl border border-[#E2E8F0]/22 shadow-[0_30px_110px_-20px_rgba(255,0,60,0.45),0_0_60px_-20px_rgba(226,232,240,0.22)] px-5 py-8 sm:p-12 text-center transition-transform duration-200 ease-out overflow-hidden"
             style={{
               transform: `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
               transformStyle: 'preserve-3d',
@@ -200,38 +237,50 @@ export default function LoginPage() {
           >
             {/* Dynamic 3D Chrome & Crimson Specular Sheen */}
             <div
-              className="pointer-events-none absolute inset-0 rounded-3xl opacity-70 transition-opacity duration-300"
+              className="pointer-events-none absolute inset-0 rounded-3xl opacity-80 transition-opacity duration-300"
               style={{
-                background: `radial-gradient(circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(255, 0, 60, 0.16), rgba(226, 232, 240, 0.06) 35%, transparent 65%)`,
+                background: `radial-gradient(circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(255, 0, 60, 0.2), rgba(226, 232, 240, 0.08) 38%, transparent 68%)`,
               }}
             />
 
-            {/* Top Laser Crimson Streak */}
-            <div className="absolute inset-x-10 sm:inset-x-16 top-0 h-[2px] rounded-b-full bg-gradient-to-r from-transparent via-[#FF003C] to-transparent shadow-[0_0_18px_#FF003C]" />
+            {/* Animated Laser Crimson Top Scanline */}
+            <div className="absolute inset-x-0 top-0 h-[2px] overflow-hidden">
+              <div className="w-full h-full bg-gradient-to-r from-transparent via-[#FF003C]/70 to-transparent" />
+              <div className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white to-transparent animate-laser-sweep" />
+            </div>
 
-            {/* Floating 3D Chrome & Obsidian Emblem */}
+            {/* Orbiting Dual Smart-Lock Rings + Floating 3D Emblem */}
             <div
-              className="relative mx-auto mb-6 sm:mb-7 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#E2E8F0] via-slate-400 to-[#FF003C] p-[1.5px] shadow-[0_20px_45px_-10px_rgba(255,0,60,0.55)]"
-              style={{ transform: 'translateZ(48px)' }}
+              className="relative mx-auto mb-6 sm:mb-7 w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center animate-float-slow"
+              style={{ transformStyle: 'preserve-3d' }}
             >
-              <div className="w-full h-full rounded-[14px] bg-[#0A0A0C] flex items-center justify-center">
-                <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-[#E2E8F0] drop-shadow-[0_0_12px_rgba(255,0,60,0.75)]" />
+              {/* Outer Dashed Chrome Orbit */}
+              <div className="absolute inset-0 rounded-full border border-dashed border-[#E2E8F0]/35 animate-orbit-spin" />
+              {/* Inner Laser Crimson Orbit Ring with Node */}
+              <div className="absolute inset-2 rounded-full border border-[#FF003C]/50 animate-orbit-reverse">
+                <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#FF003C] shadow-[0_0_12px_#FF003C]" />
+              </div>
+
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#E2E8F0] via-slate-400 to-[#FF003C] p-[1.5px] shadow-[0_20px_45px_-10px_rgba(255,0,60,0.65)]">
+                <div className="w-full h-full rounded-[14px] bg-[#0A0A0C] flex items-center justify-center">
+                  <Building2 className="w-8 h-8 sm:w-9 sm:h-9 text-[#E2E8F0] drop-shadow-[0_0_14px_rgba(255,0,60,0.85)]" />
+                </div>
               </div>
             </div>
 
             {/* Chrome Silver Pill */}
             <div
-              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E2E8F0]/10 border border-[#E2E8F0]/25 text-[#E2E8F0] text-[11px] sm:text-xs font-semibold mb-4 tracking-wide"
+              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E2E8F0]/10 border border-[#E2E8F0]/30 text-[#E2E8F0] text-[11px] sm:text-xs font-semibold mb-4 tracking-wide animate-fade-up"
               style={{ transform: 'translateZ(32px)' }}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#FF003C]" />
-              <span>Obsidian Edition &bull; Hostel Portal</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#FF003C] animate-pulse" />
+              <span>Obsidian Edition &bull; Smart Hostel Portal</span>
             </div>
 
             {/* Crisp Negative-Space 3D Hero Title */}
             <h1
-              className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight"
-              style={{ transform: 'translateZ(40px)' }}
+              className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight animate-fade-up"
+              style={{ transform: 'translateZ(40px)', animationDelay: '0.08s' }}
             >
               Welcome to{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-[#E2E8F0] to-[#FF003C]">
@@ -240,39 +289,44 @@ export default function LoginPage() {
             </h1>
 
             <p
-              className="mt-3.5 sm:mt-4 text-xs sm:text-base text-[#E2E8F0]/80 max-w-lg mx-auto leading-relaxed"
-              style={{ transform: 'translateZ(26px)' }}
+              className="mt-3.5 sm:mt-4 text-xs sm:text-base text-[#E2E8F0]/85 max-w-lg mx-auto leading-relaxed animate-fade-up"
+              style={{ transform: 'translateZ(26px)', animationDelay: '0.16s' }}
             >
               Unified smart-key hostel command portal for building administration, warden-scoped blocks, and student room selection.
             </p>
 
             <div
-              className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs"
-              style={{ transform: 'translateZ(24px)' }}
+              className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs animate-fade-up"
+              style={{ transform: 'translateZ(24px)', animationDelay: '0.24s' }}
             >
-              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#E2E8F0]/20 text-[#E2E8F0] font-medium">
+              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#E2E8F0]/25 text-[#E2E8F0] font-medium hover:border-[#FF003C]/60 transition">
                 Unified Sign In
               </span>
-              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#E2E8F0]/20 text-[#E2E8F0] font-medium">
+              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#E2E8F0]/25 text-[#E2E8F0] font-medium hover:border-[#FF003C]/60 transition">
                 Roll-Number Password Setup
               </span>
-              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#FF003C]/40 text-rose-200 font-medium">
+              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#FF003C]/45 text-rose-200 font-medium">
                 Scoped Block Access
               </span>
             </div>
 
-            {/* Laser Crimson "Good to Go" CTA Button */}
-            <div className="mt-8 sm:mt-9" style={{ transform: 'translateZ(52px)' }}>
+            {/* Laser Crimson Shimmer "Good to Go" CTA Button */}
+            <div
+              className="mt-8 sm:mt-9 animate-fade-up"
+              style={{ transform: 'translateZ(52px)', animationDelay: '0.32s' }}
+            >
               <button
                 type="button"
                 onClick={() => {
                   setEnteredPortal(true);
                   setError(null);
                 }}
-                className="group inline-flex items-center justify-center gap-3 w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-[#FF003C] via-rose-600 to-[#B9002B] hover:brightness-110 text-white font-bold text-sm sm:text-base border border-[#E2E8F0]/25 shadow-[0_14px_40px_-8px_rgba(255,0,60,0.75)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+                className="relative overflow-hidden group inline-flex items-center justify-center gap-3 w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-[#FF003C] via-rose-600 to-[#B9002B] hover:brightness-110 text-white font-bold text-sm sm:text-base border border-[#E2E8F0]/35 shadow-[0_14px_45px_-6px_rgba(255,0,60,0.85)] hover:shadow-[0_18px_55px_-4px_rgba(255,0,60,1)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
               >
-                <span>Good to Go</span>
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                {/* Animated Light Sweep */}
+                <span className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer-btn" />
+                <span className="relative z-10">Good to Go</span>
+                <ArrowRight className="relative z-10 w-5 h-5 group-hover:translate-x-1.5 transition-transform" />
               </button>
             </div>
           </div>
