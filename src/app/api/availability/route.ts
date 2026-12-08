@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getAvailability, type ComputedBedStatus } from '@/services/availabilityService';
+import { getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest) {
   const session = await getCurrentUser();
@@ -22,6 +23,12 @@ export async function GET(req: NextRequest) {
   const roomId = searchParams.get('roomId') || undefined;
   const status = (searchParams.get('status') as ComputedBedStatus) || undefined;
 
-  const beds = await getAvailability({ hostelId, blockId, floorId, roomId, status });
+  let allowedBlockIds: string[] | undefined;
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    allowedBlockIds = scope.allowedBlockIds;
+  }
+
+  const beds = await getAvailability({ hostelId, blockId, floorId, roomId, status, allowedBlockIds });
   return NextResponse.json({ success: true, beds });
 }

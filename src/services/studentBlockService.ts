@@ -272,3 +272,168 @@ export async function chooseStudentBed(caller: UserSession, bedId: string) {
     throw error;
   }
 }
+
+/**
+ * Returns fellow students belonging strictly to the caller student's assigned Block & Building.
+ * Students cannot see students from other blocks or other buildings.
+ */
+export async function getStudentBlockMates(caller: UserSession) {
+  if (caller.role !== 'RESIDENT' || !caller.residentId) {
+    return {
+      success: false,
+      code: 'DENIED',
+      message: 'Only logged-in students can view their block directory',
+    };
+  }
+
+  const myResident = await prisma.resident.findUnique({
+    where: { id: caller.residentId },
+    include: {
+      allocations: {
+        where: { status: 'ACTIVE' },
+        include: {
+          bed: {
+            include: {
+              room: {
+                include: {
+                  floor: {
+                    include: {
+                      block: { include: { hostel: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!myResident) {
+    return { success: false, code: 'NOT_FOUND', message: 'Student profile not found' };
+  }
+
+  const activeAlloc = myResident.allocations[0];
+  if (!activeAlloc) {
+    return {
+      success: true,
+      code: 'NO_ALLOCATION',
+      assigned: false,
+      myBlock: null,
+      myBuilding: null,
+      blockMates: [],
+      buildingStudents: [],
+    };
+  }
+
+  const myBlock = activeAlloc.bed.room.floor.block;
+  const myBuilding = myBlock.hostel;
+
+  // All students inside the exact same Block
+  const sameBlockAllocations = await prisma.allocation.findMany({
+    where: {
+      status: 'ACTIVE',
+      bed: {
+        room: {
+          floor: {
+            blockId: myBlock.id,
+          },
+        },
+      },
+    },
+    orderBy: [{ bed: { room: { roomNumber: 'asc' } } }, { bed: { bedNumber: 'asc' } }],
+    include: {
+      resident: {
+        select: {
+          id: true,
+          studentId: true,
+          name: true,
+          department: true,
+          course: true,
+          gender: true,
+        },
+      },
+      bed: {
+        include: {
+          room: {
+            include: {
+              floor: {
+                include: {
+                  block: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  // Also include fellow students inside the same Building (same hostelId)
+  const sameBuildingAllocations = await prisma.allocation.findMany({
+    where: {
+      status: 'ACTIVE',
+      bed: {
+        room: {
+          floor: {
+            block: {
+              hostelId: myBuilding.id,
+            },
+          },
+        },
+      },
+    },
+    orderBy: [{ bed: { room: { floor: { block: { name: 'asc' } } } } }, { resident: { studentId: 'asc' } }],
+    include: {
+      resident: {
+        select: {
+          id: true,
+          studentId: true,
+          name: true,
+          department: true,
+          course: true,
+          gender: true,
+        },
+      },
+      bed: {
+        include: {
+          room: {
+            include: {
+              floor: {
+                include: {
+                  block: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  const formatPeer = (a: (typeof sameBlockAllocations)[number]) => ({
+    residentId: a.resident.id,
+    isSelf: a.resident.id === myResident.id,
+    studentId: a.resident.studentId,
+    name: a.resident.name,
+    department: a.resident.department,
+    course: a.resident.course,
+    gender: a.resident.gender || 'MALE',
+    blockId: a.bed.room.floor.block.id,
+    blockName: a.bed.room.floor.block.name,
+    floorName: a.bed.room.floor.name,
+    roomNumber: a.bed.room.roomNumber,
+    bedNumber: a.bed.bedNumber,
+  });
+
+  return {
+    success: true,
+    code: 'SUCCESS',
+    assigned: true,
+    myBuilding: { id: myBuilding.id, name: myBuilding.name, code: myBuilding.code },
+    myBlock: { id: myBlock.id, name: myBlock.name, code: myBlock.code, gender: myBlock.gender },
+    blockMates: sameBlockAllocations.map(formatPeer),
+    buildingStudents: sameBuildingAllocations.map(formatPeer),
+  };
+}

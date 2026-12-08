@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import type { UserSession } from '@/lib/auth';
+import { getWardenScope } from './wardenScopeService';
 
 export interface SearchResult {
   success: boolean;
@@ -78,10 +79,26 @@ export async function search(
     };
   }
 
-  // Staff and Admin: Search across all entities (WB-SR-02, WB-SR-03)
+  // Admin: Search across all entities; Warden: Strictly scoped to assigned block(s)/building(s)
+  let allowedBlockIds: string[] | undefined;
+  if (caller.role === 'WARDEN') {
+    const scope = await getWardenScope(caller.userId);
+    allowedBlockIds = scope.allowedBlockIds;
+  }
+
+  const blockScopeFilter =
+    allowedBlockIds !== undefined ? { blockId: { in: allowedBlockIds } } : {};
+
   const [residents, rooms, beds, allocations] = await Promise.all([
     prisma.resident.findMany({
       where: {
+        ...(allowedBlockIds !== undefined
+          ? {
+              allocations: {
+                some: { status: 'ACTIVE', bed: { room: { floor: blockScopeFilter } } },
+              },
+            }
+          : {}),
         OR: [
           { name: { contains: query, mode: 'insensitive' } },
           { studentId: { contains: query, mode: 'insensitive' } },
@@ -97,6 +114,7 @@ export async function search(
     }),
     prisma.room.findMany({
       where: {
+        ...(allowedBlockIds !== undefined ? { floor: blockScopeFilter } : {}),
         OR: [
           { roomNumber: { contains: query, mode: 'insensitive' } },
           { floor: { block: { name: { contains: query, mode: 'insensitive' } } } },
@@ -110,6 +128,7 @@ export async function search(
     }),
     prisma.bed.findMany({
       where: {
+        ...(allowedBlockIds !== undefined ? { room: { floor: blockScopeFilter } } : {}),
         bedNumber: { contains: query, mode: 'insensitive' },
       },
       include: {
@@ -120,6 +139,7 @@ export async function search(
     }),
     prisma.allocation.findMany({
       where: {
+        ...(allowedBlockIds !== undefined ? { bed: { room: { floor: blockScopeFilter } } } : {}),
         OR: [
           { resident: { name: { contains: query, mode: 'insensitive' } } },
           { resident: { studentId: { contains: query, mode: 'insensitive' } } },

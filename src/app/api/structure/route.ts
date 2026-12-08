@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
+import prisma from '@/lib/prisma';
 import {
   getHostelStructure,
   saveHostel,
@@ -8,6 +9,7 @@ import {
   saveRoom,
   saveBed,
 } from '@/services/structureService';
+import { canStaffAccessBlock, getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET() {
   const session = await getCurrentUser();
@@ -15,8 +17,15 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthenticated' }, { status: 401 });
   }
 
-  const structure = await getHostelStructure();
-  return NextResponse.json({ success: true, structure });
+  let allowedBlockIds: string[] | undefined;
+  let wardenScope = null;
+  if (session.role === 'WARDEN') {
+    wardenScope = await getWardenScope(session.userId);
+    allowedBlockIds = wardenScope.allowedBlockIds;
+  }
+
+  const structure = await getHostelStructure(allowedBlockIds);
+  return NextResponse.json({ success: true, structure, wardenScope });
 }
 
 export async function POST(req: NextRequest) {
@@ -29,6 +38,41 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { type, data } = body;
     const staff = { role: session.role, username: session.username, userId: session.userId };
+
+    // Only Administrators can create Buildings (HOSTEL) or Blocks (BLOCK)
+    if (session.role === 'WARDEN' && (type === 'HOSTEL' || type === 'BLOCK')) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'DENIED',
+          message: 'Access Denied: Adding Buildings and Blocks is restricted to Administrator only',
+        },
+        { status: 403 }
+      );
+    }
+
+    if (session.role === 'WARDEN') {
+      let targetBlockId: string | null = null;
+      if (type === 'FLOOR' && data?.blockId) {
+        targetBlockId = data.blockId;
+      } else if (type === 'ROOM' && data?.floorId) {
+        const fl = await prisma.floor.findUnique({ where: { id: data.floorId } });
+        targetBlockId = fl?.blockId || null;
+      } else if (type === 'BED' && data?.roomId) {
+        const rm = await prisma.room.findUnique({ where: { id: data.roomId }, include: { floor: true } });
+        targetBlockId = rm?.floor?.blockId || null;
+      }
+      if (!targetBlockId || !(await canStaffAccessBlock(session, targetBlockId))) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: 'DENIED',
+            message: 'Access Denied: You can only manage infrastructure inside your assigned block/building',
+          },
+          { status: 403 }
+        );
+      }
+    }
 
     let result;
     switch (type) {

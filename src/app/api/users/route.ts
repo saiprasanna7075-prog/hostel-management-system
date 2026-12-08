@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
+import prisma from '@/lib/prisma';
 import {
   getUsers,
   createUser,
@@ -8,6 +9,7 @@ import {
   bulkProvisionStudentAccounts,
   getUnprovisionedResidents,
 } from '@/services/userService';
+import { assignWardenScopes, getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET() {
   const session = await getCurrentUser();
@@ -22,12 +24,53 @@ export async function GET() {
     );
   }
 
-  const [users, unprovisionedResidents] = await Promise.all([
+  const [allUsers, unprovisionedResidents, buildings] = await Promise.all([
     getUsers(),
     getUnprovisionedResidents(),
+    prisma.hostel.findMany({
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        blocks: {
+          orderBy: { name: 'asc' },
+          select: { id: true, name: true, code: true, gender: true, hostelId: true },
+        },
+      },
+    }),
   ]);
 
-  return NextResponse.json({ success: true, users, unprovisionedResidents });
+  let users = allUsers;
+  let scopedUnprovisioned = unprovisionedResidents;
+
+  // If a Warden views /api/users, only expose resident users inside their assigned blocks
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    const allowedStudents = await prisma.resident.findMany({
+      where: {
+        allocations: {
+          some: {
+            status: 'ACTIVE',
+            bed: { room: { floor: { blockId: { in: scope.allowedBlockIds } } } },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    const allowedResidentIds = new Set(allowedStudents.map((s) => s.id));
+    users = allUsers.filter(
+      (u) => u.id === session.userId || (u.role === 'RESIDENT' && u.resident?.id && allowedResidentIds.has(u.resident.id))
+    );
+    scopedUnprovisioned = [];
+  }
+
+  return NextResponse.json({
+    success: true,
+    users,
+    unprovisionedResidents: scopedUnprovisioned,
+    buildings: session.role === 'ADMIN' ? buildings : [],
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -86,6 +129,20 @@ export async function PUT(req: NextRequest) {
     if (body.action === 'RESET_PASSWORD') {
       const { userId, newPassword } = body;
       const result = await resetUserPassword(session, userId, newPassword);
+      if (!result.success) {
+        const respStatus = result.code === 'DENIED' ? 403 : result.code === 'NOT_FOUND' ? 404 : 400;
+        return NextResponse.json(result, { status: respStatus });
+      }
+      return NextResponse.json(result);
+    }
+
+    // Admin-only: assign a Warden to Building(s) and/or Block(s)
+    if (body.action === 'ASSIGN_WARDEN') {
+      const { userId, assignments } = body;
+      const result = await assignWardenScopes(session, {
+        wardenUserId: userId,
+        assignments: Array.isArray(assignments) ? assignments : [],
+      });
       if (!result.success) {
         const respStatus = result.code === 'DENIED' ? 403 : result.code === 'NOT_FOUND' ? 404 : 400;
         return NextResponse.json(result, { status: respStatus });

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Building2,
   BedDouble,
@@ -10,6 +11,7 @@ import {
   DoorOpen,
   Layers,
   Sparkles,
+  Users,
 } from 'lucide-react';
 
 export default function ChooseBlockPage() {
@@ -127,19 +129,28 @@ export default function ChooseBlockPage() {
       {/* Already Allocated State */}
       {activeAllocation ? (
         <div className="bg-white rounded-2xl border border-emerald-300 p-6 shadow-sm space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-emerald-100 text-emerald-700">
-              <Sparkles className="w-6 h-6" />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-3 rounded-xl bg-emerald-100 text-emerald-700">
+                <Sparkles className="w-6 h-6" />
+              </div>
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
+                  Your Assigned Hostel Accommodation
+                </span>
+                <h2 className="text-lg font-extrabold text-slate-900">
+                  {activeAllocation.bed?.room?.floor?.block?.hostel?.name} &bull;{' '}
+                  {activeAllocation.bed?.room?.floor?.block?.name}
+                </h2>
+              </div>
             </div>
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">
-                Your Assigned Hostel Accommodation
-              </span>
-              <h2 className="text-lg font-extrabold text-slate-900">
-                {activeAllocation.bed?.room?.floor?.block?.hostel?.name} &bull;{' '}
-                {activeAllocation.bed?.room?.floor?.block?.name}
-              </h2>
-            </div>
+            <Link
+              href="/dashboard/block-mates"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
+            >
+              <Users className="w-3.5 h-3.5 text-rose-400" />
+              <span>View Block &amp; Building Students</span>
+            </Link>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">

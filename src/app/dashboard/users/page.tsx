@@ -19,12 +19,14 @@ import {
   Copy,
   Check,
   RefreshCw,
+  Building2,
 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [unprovisioned, setUnprovisioned] = useState<any[]>([]);
+  const [buildings, setBuildings] = useState<any[]>([]);
   const [currentUserRole, setCurrentUserRole] = useState<string>('ADMIN');
   const [loading, setLoading] = useState(true);
 
@@ -37,7 +39,11 @@ export default function UsersPage() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState(false);
   const [selectedUserForReset, setSelectedUserForReset] = useState<any | null>(null);
+  const [selectedWardenForScope, setSelectedWardenForScope] = useState<any | null>(null);
+  const [selectedHostelScopes, setSelectedHostelScopes] = useState<string[]>([]);
+  const [selectedBlockScopes, setSelectedBlockScopes] = useState<string[]>([]);
 
   // Forms
   const [createForm, setCreateForm] = useState({
@@ -48,6 +54,8 @@ export default function UsersPage() {
     email: '',
     phone: '',
     residentId: '',
+    wardenHostelId: '',
+    wardenBlockId: '',
   });
 
   const [resetPasswordValue, setResetPasswordValue] = useState('');
@@ -67,6 +75,7 @@ export default function UsersPage() {
         if (data.success) {
           setUsers(data.users || []);
           setUnprovisioned(data.unprovisionedResidents || []);
+          setBuildings(data.buildings || []);
         }
       })
       .catch((err) => console.error(err))
@@ -92,10 +101,29 @@ export default function UsersPage() {
 
     setSubmitting(true);
     try {
+      const assignments =
+        createForm.role === 'WARDEN' && (createForm.wardenBlockId || createForm.wardenHostelId)
+          ? [
+              {
+                hostelId: createForm.wardenHostelId || null,
+                blockId: createForm.wardenBlockId || null,
+              },
+            ]
+          : undefined;
+
       const res = await fetch('/api/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(createForm),
+        body: JSON.stringify({
+          username: createForm.username,
+          password: createForm.password,
+          name: createForm.name,
+          role: createForm.role,
+          email: createForm.email,
+          phone: createForm.phone,
+          residentId: createForm.residentId,
+          assignments,
+        }),
       });
 
       const data = await res.json();
@@ -112,7 +140,61 @@ export default function UsersPage() {
           email: '',
           phone: '',
           residentId: '',
+          wardenHostelId: '',
+          wardenBlockId: '',
         });
+        loadData();
+      }
+    } catch {
+      setMessage({ type: 'error', text: 'Network communication failure' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openAssignScopeModal = (u: any) => {
+    const existingHostelWhole: string[] = [];
+    const existingBlocks: string[] = [];
+    for (const a of u.wardenAssignments || []) {
+      if (a.blockId) {
+        existingBlocks.push(a.blockId);
+      } else if (a.hostelId) {
+        existingHostelWhole.push(a.hostelId);
+      }
+    }
+    setSelectedWardenForScope(u);
+    setSelectedHostelScopes(existingHostelWhole);
+    setSelectedBlockScopes(existingBlocks);
+    setShowAssignModal(true);
+  };
+
+  const handleSaveWardenScope = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedWardenForScope) return;
+
+    const assignments = [
+      ...selectedHostelScopes.map((hostelId) => ({ hostelId, blockId: null })),
+      ...selectedBlockScopes.map((blockId) => ({ blockId })),
+    ];
+
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/users', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'ASSIGN_WARDEN',
+          userId: selectedWardenForScope.id,
+          assignments,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setMessage({ type: 'error', text: data.message || 'Failed to assign warden scope' });
+      } else {
+        setMessage({ type: 'success', text: data.message || 'Warden block/building scope updated!' });
+        setShowAssignModal(false);
+        setSelectedWardenForScope(null);
         loadData();
       }
     } catch {
@@ -448,7 +530,7 @@ export default function UsersPage() {
                 <tr>
                   <th className="py-3 px-4">Username / Login ID</th>
                   <th className="py-3 px-4">Full Name & Contact</th>
-                  <th className="py-3 px-4">Student ID / Dept</th>
+                  <th className="py-3 px-4">Roll No / Assigned Scope</th>
                   <th className="py-3 px-4">Role</th>
                   <th className="py-3 px-4">Account Status</th>
                   <th className="py-3 px-4">Created Date</th>
@@ -488,7 +570,7 @@ export default function UsersPage() {
                         <span className="text-[11px] text-slate-500 block">{u.email || u.phone || 'No email provided'}</span>
                       </td>
 
-                      {/* Student ID / Department */}
+                      {/* Student ID / Assigned Warden Scope */}
                       <td className="py-3 px-4">
                         {isResident && u.resident ? (
                           <div>
@@ -499,8 +581,28 @@ export default function UsersPage() {
                               {u.resident.department} ({u.resident.course})
                             </span>
                           </div>
+                        ) : u.role === 'WARDEN' ? (
+                          u.wardenAssignments && u.wardenAssignments.length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {u.wardenAssignments.map((wa: any) => (
+                                <span
+                                  key={wa.id}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-semibold"
+                                >
+                                  <Building2 className="w-2.5 h-2.5 text-rose-500" />
+                                  {wa.block
+                                    ? `${wa.block.hostel?.name || ''} • ${wa.block.name}`
+                                    : `${wa.hostel?.name || ''} (All Blocks)`}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">
+                              Unassigned (0 Blocks)
+                            </span>
+                          )
                         ) : (
-                          <span className="text-slate-400 italic">Hostel Administration</span>
+                          <span className="text-slate-500 font-medium text-[11px]">All Buildings & Blocks</span>
                         )}
                       </td>
 
@@ -537,7 +639,17 @@ export default function UsersPage() {
                       {/* Action Buttons */}
                       <td className="py-3 px-4 text-right">
                         {currentUserRole === 'ADMIN' ? (
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex flex-wrap justify-end items-center gap-1.5">
+                            {u.role === 'WARDEN' && (
+                              <button
+                                onClick={() => openAssignScopeModal(u)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded transition"
+                                title="Assign Warden to specific Building(s) or Block(s)"
+                              >
+                                <Building2 className="w-3 h-3" />
+                                <span>Assign Scope</span>
+                              </button>
+                            )}
                             {/* Reset Password Button */}
                             <button
                               onClick={() => {
@@ -617,10 +729,49 @@ export default function UsersPage() {
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                 >
                   <option value="RESIDENT">Student / Resident (Resident Portal Access)</option>
-                  <option value="WARDEN">Hostel Staff / Warden (Daily Operations Access)</option>
+                  <option value="WARDEN">Hostel Staff / Warden (Block-Scoped Operations)</option>
                   <option value="ADMIN">System Administrator (Full Oversight Access)</option>
                 </select>
               </div>
+
+              {createForm.role === 'WARDEN' && buildings.length > 0 && (
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5">
+                  <label className="block font-semibold text-slate-800">
+                    Assign Building &amp; Block (Optional — Admin Only)
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <select
+                      value={createForm.wardenHostelId}
+                      onChange={(e) =>
+                        setCreateForm({ ...createForm, wardenHostelId: e.target.value, wardenBlockId: '' })
+                      }
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none"
+                    >
+                      <option value="">-- Select Building --</option>
+                      {buildings.map((h: any) => (
+                        <option key={h.id} value={h.id}>
+                          {h.name} ({h.code})
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={createForm.wardenBlockId}
+                      onChange={(e) => setCreateForm({ ...createForm, wardenBlockId: e.target.value })}
+                      disabled={!createForm.wardenHostelId}
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none disabled:opacity-50"
+                    >
+                      <option value="">All Blocks in Building</option>
+                      {(buildings.find((h: any) => h.id === createForm.wardenHostelId)?.blocks || []).map(
+                        (b: any) => (
+                          <option key={b.id} value={b.id}>
+                            {b.name} ({b.code} • {b.gender})
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                </div>
+              )}
 
               {/* If Resident Role selected and unprovisioned students exist, allow 1-click select */}
               {createForm.role === 'RESIDENT' && unprovisioned.length > 0 && (
@@ -883,6 +1034,127 @@ export default function UsersPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: Admin Assign Warden to Building(s) & Block(s) */}
+      {showAssignModal && selectedWardenForScope && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-rose-600" />
+                <span>Assign Warden Building &amp; Block Scope</span>
+              </h2>
+              <button onClick={() => setShowAssignModal(false)} className="text-slate-400 hover:text-slate-600">
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveWardenScope} className="p-6 space-y-4 text-xs">
+              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <p className="text-slate-500">
+                  Warden: <strong className="text-slate-900">{selectedWardenForScope.name}</strong> (
+                  <span className="font-mono">{selectedWardenForScope.username}</span>)
+                </p>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  This warden will ONLY see students, rooms, beds, and allocations inside the selected Building(s) or Block(s).
+                </p>
+              </div>
+
+              {buildings.length === 0 ? (
+                <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-800">
+                  No hostel buildings or blocks exist yet. Create Buildings &amp; Blocks in Infrastructure Setup first.
+                </div>
+              ) : (
+                <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                  {buildings.map((h: any) => {
+                    const wholeSelected = selectedHostelScopes.includes(h.id);
+                    return (
+                      <div key={h.id} className="p-3 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+                        <label className="flex items-center justify-between cursor-pointer font-semibold text-slate-900">
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={wholeSelected}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedHostelScopes((prev) => [...prev, h.id]);
+                                  const childBlockIds = new Set((h.blocks || []).map((b: any) => b.id));
+                                  setSelectedBlockScopes((prev) => prev.filter((bid) => !childBlockIds.has(bid)));
+                                } else {
+                                  setSelectedHostelScopes((prev) => prev.filter((hid) => hid !== h.id));
+                                }
+                              }}
+                              className="rounded border-slate-300"
+                            />
+                            <span>
+                              {h.name} ({h.code})
+                            </span>
+                          </span>
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                            Entire Building
+                          </span>
+                        </label>
+
+                        {(h.blocks || []).length > 0 && (
+                          <div className="pl-6 grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">
+                            {h.blocks.map((b: any) => {
+                              const blockChecked = wholeSelected || selectedBlockScopes.includes(b.id);
+                              return (
+                                <label
+                                  key={b.id}
+                                  className={`flex items-center gap-2 p-1.5 rounded border text-[11px] cursor-pointer ${
+                                    blockChecked
+                                      ? 'bg-rose-50 border-rose-200 text-rose-800 font-semibold'
+                                      : 'bg-white border-slate-200 text-slate-600'
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={blockChecked}
+                                    disabled={wholeSelected}
+                                    onChange={(e) => {
+                                      if (e.target.checked) {
+                                        setSelectedBlockScopes((prev) => [...prev, b.id]);
+                                      } else {
+                                        setSelectedBlockScopes((prev) => prev.filter((id) => id !== b.id));
+                                      }
+                                    }}
+                                    className="rounded border-slate-300"
+                                  />
+                                  <span>
+                                    {b.name} ({b.gender})
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setShowAssignModal(false)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 font-semibold"
+                >
+                  {submitting ? 'Saving...' : 'Save Warden Scope'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

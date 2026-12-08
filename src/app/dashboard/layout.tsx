@@ -42,6 +42,7 @@ interface CurrentUser {
 const ROUTE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard Overview',
   '/dashboard/choose-block': 'Choose Hostel Block & Room',
+  '/dashboard/block-mates': 'My Block & Building Directory',
   '/dashboard/residents': 'Resident Management',
   '/dashboard/structure': 'Hostel Structure',
   '/dashboard/availability': 'Bed Availability Grid',
@@ -196,7 +197,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       label: 'Choose Block & Room',
       href: '/dashboard/choose-block',
       icon: Building2,
-      color: 'text-emerald-400',
+      color: 'text-rose-400',
+      roles: ['RESIDENT'],
+    },
+    {
+      label: 'Block Mates',
+      href: '/dashboard/block-mates',
+      icon: Users,
+      color: 'text-slate-200',
       roles: ['RESIDENT'],
     },
     {
@@ -316,34 +324,42 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const roleBadgeClass =
     user.role === 'ADMIN'
-      ? 'bg-violet-500/20 text-violet-300 border-violet-500/40'
+      ? 'bg-[#FF003C]/20 text-rose-300 border-[#FF003C]/45'
       : user.role === 'WARDEN'
-      ? 'bg-teal-500/20 text-teal-300 border-teal-500/40'
-      : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40';
+      ? 'bg-slate-200/15 text-slate-200 border-slate-200/35'
+      : 'bg-zinc-800/80 text-slate-200 border-slate-400/35';
 
   const filteredCommands = allowedNavItems.filter((item) =>
     item.label.toLowerCase().includes(commandQuery.trim().toLowerCase())
   );
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col md:flex-row">
+      {/* Mobile Drawer Tap-to-Close Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/75 backdrop-blur-xs md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
       {/* Mobile Header */}
-      <div className="md:hidden bg-[#070b17] text-white px-4 py-3 flex items-center justify-between border-b border-slate-800/80 shadow-lg">
+      <div className="md:hidden sticky top-0 z-30 bg-[#0A0A0C] text-[#E2E8F0] px-4 py-3 flex items-center justify-between border-b border-white/10 shadow-lg">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#FF003C] to-zinc-800 border border-[#E2E8F0]/25 flex items-center justify-center shadow-[0_0_16px_-2px_rgba(255,0,60,0.45)]">
             <Building2 className="w-4 h-4 text-white" />
           </div>
-          <span className="font-bold text-sm tracking-tight">
-            Hostel <span className="text-cyan-400">MS Pro</span>
+          <span className="font-bold text-sm tracking-tight text-white">
+            Hostel <span className="text-[#FF003C]">MS Pro</span>
           </span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={toggleTheme}
-            className="p-1.5 text-slate-300 hover:text-cyan-400 rounded-lg"
+            className="p-1.5 text-slate-300 hover:text-[#FF003C] rounded-lg"
             title="Toggle Dark/Light Theme"
           >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-slate-200" /> : <Moon className="w-4 h-4" />}
           </button>
           <button
             onClick={() => setShowNotifications(!showNotifications)}
@@ -351,7 +367,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-0 right-0 w-4 h-4 bg-rose-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute top-0 right-0 w-4 h-4 bg-[#FF003C] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 {unreadCount}
               </span>
             )}
@@ -359,6 +375,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-1.5 text-slate-300 hover:text-white"
+            aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -367,19 +384,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Sidebar (Desktop + Mobile Drawer) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#070b17] text-slate-200 border-r border-slate-800/80 transform transition-transform duration-200 ease-in-out md:translate-x-0 md:static md:inset-auto md:flex md:flex-col ${
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0A0A0C] text-[#E2E8F0] border-r border-white/10 transform transition-transform duration-200 ease-in-out md:translate-x-0 md:static md:inset-auto md:flex md:flex-col ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* Brand */}
-        <div className="h-16 px-5 bg-[#050811] flex items-center gap-3 border-b border-slate-800/80">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-teal-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
+        <div className="h-16 px-5 bg-[#060608] flex items-center gap-3 border-b border-white/10">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF003C] via-rose-700 to-zinc-900 border border-[#E2E8F0]/25 flex items-center justify-center shadow-lg shadow-[#FF003C]/30">
             <Building2 className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="font-extrabold text-sm tracking-tight text-white leading-none flex items-center gap-1">
-              Hostel <span className="text-cyan-400">MS</span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-gradient-to-r from-violet-600 to-cyan-500 text-white font-bold">
+            <h1 className="font-extrabold text-sm tracking-tight text-white leading-none flex items-center gap-1.5">
+              Hostel <span className="text-[#E2E8F0]">MS</span>
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#FF003C] text-white font-bold shadow-[0_0_12px_rgba(255,0,60,0.6)]">
                 PRO
               </span>
             </h1>
@@ -390,10 +407,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
 
         {/* User Card in Sidebar */}
-        <div className="px-4 py-3.5 border-b border-slate-800/70 bg-slate-900/40">
+        <div className="px-4 py-3.5 border-b border-white/10 bg-[#101014]">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 p-0.5 flex-shrink-0">
-              <div className="w-full h-full rounded-full bg-[#090e1c] flex items-center justify-center text-cyan-300 font-bold text-sm">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FF003C] to-[#E2E8F0] p-0.5 flex-shrink-0">
+              <div className="w-full h-full rounded-full bg-[#0A0A0C] flex items-center justify-center text-[#E2E8F0] font-bold text-sm">
                 {user.name.charAt(0)}
               </div>
             </div>
@@ -422,42 +439,42 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 onClick={() => setMobileMenuOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-cyan-500/20 via-teal-500/15 to-indigo-500/20 text-white border border-cyan-500/40 shadow-[0_0_20px_-6px_rgba(6,182,212,0.5)]'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-100 border border-transparent'
+                    ? 'bg-gradient-to-r from-[#FF003C]/25 via-[#FF003C]/10 to-transparent text-white border border-[#FF003C]/50 shadow-[0_0_20px_-6px_rgba(255,0,60,0.55)]'
+                    : 'text-slate-400 hover:bg-white/5 hover:text-[#E2E8F0] border border-transparent'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-cyan-300' : item.color}`} />
+                <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
                 <span className="flex-1 truncate">{item.label}</span>
-                {isActive && <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />}
+                {isActive && <ChevronRight className="w-3.5 h-3.5 text-[#FF003C]" />}
               </Link>
             );
           })}
         </nav>
 
         {/* Sidebar Footer Logout */}
-        <div className="p-3 border-t border-slate-800/80 bg-[#050811]">
+        <div className="p-3 border-t border-white/10 bg-[#060608]">
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-500/15 hover:text-rose-200 border border-transparent hover:border-rose-500/30 transition"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-[#FF003C]/15 hover:text-white border border-transparent hover:border-[#FF003C]/40 transition"
           >
-            <LogOut className="w-4 h-4 text-rose-400" />
+            <LogOut className="w-4 h-4 text-[#FF003C]" />
             <span>Sign Out</span>
           </button>
         </div>
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden overflow-y-auto">
         {/* Top Header Navigation (Desktop) */}
-        <header className="hidden md:flex h-16 bg-white/95 dark:bg-[#090e1c]/90 backdrop-blur-xl border-b border-slate-200 px-5 lg:px-8 items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
+        <header className="hidden md:flex h-16 bg-white/95 dark:bg-[#0A0A0C]/90 backdrop-blur-xl border-b border-slate-200 px-5 lg:px-8 items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
           {/* Left: Page Title & Breadcrumb Navigation */}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium whitespace-nowrap">
-              <Link href="/dashboard" className="hover:text-cyan-400 transition flex-shrink-0">
+              <Link href="/dashboard" className="hover:text-[#FF003C] transition flex-shrink-0">
                 Hostel MS
               </Link>
               <ChevronRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
-              <span className="text-cyan-600 dark:text-cyan-400 font-semibold truncate">{currentTitle}</span>
+              <span className="text-[#FF003C] font-semibold truncate">{currentTitle}</span>
             </div>
             <p className="text-sm font-bold text-slate-900 truncate">{currentTitle}</p>
           </div>
@@ -466,18 +483,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {isStaff && (
             <div className="flex items-center gap-2 flex-shrink-0">
               <form onSubmit={handleSearchSubmit} className="relative hidden lg:block w-56 xl:w-72">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-cyan-500" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#FF003C]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search residents, rooms, beds..."
-                  className="w-full pl-9 pr-14 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 transition"
+                  className="w-full pl-9 pr-14 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/40 focus:border-[#FF003C] transition"
                 />
                 <button
                   type="button"
                   onClick={() => setShowCommandPalette(true)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded border border-slate-300 dark:border-slate-700 hover:text-cyan-400 flex items-center gap-0.5"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-zinc-900 text-slate-500 dark:text-slate-300 rounded border border-slate-300 dark:border-white/15 hover:text-[#FF003C] flex items-center gap-0.5"
                   title="Open Quick Command Launcher (Ctrl+K)"
                 >
                   <Command className="w-2.5 h-2.5" />K
@@ -486,7 +503,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <button
                 type="button"
                 onClick={() => setShowCommandPalette(true)}
-                className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-cyan-500 transition"
+                className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FF003C]/40 text-[#FF003C] transition"
                 title="Quick Search & Command Palette (Ctrl+K)"
               >
                 <Search className="w-4 h-4" />
@@ -652,11 +669,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           onClick={() => setShowCommandPalette(false)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl bg-[#0d1324] border border-cyan-500/40 shadow-[0_25px_70px_-15px_rgba(6,182,212,0.35)] overflow-hidden text-slate-100"
+            className="w-full max-w-lg rounded-2xl bg-[#0A0A0C] border border-[#E2E8F0]/25 shadow-[0_25px_70px_-15px_rgba(255,0,60,0.35)] overflow-hidden text-[#E2E8F0]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-3.5 border-b border-slate-800 flex items-center gap-2.5">
-              <Search className="w-4 h-4 text-cyan-400" />
+            <div className="p-3.5 border-b border-white/10 flex items-center gap-2.5">
+              <Search className="w-4 h-4 text-[#FF003C]" />
               <input
                 type="text"
                 autoFocus

@@ -119,7 +119,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="py-20 text-center">
-        <div className="w-8 h-8 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <div className="w-8 h-8 border-4 border-[#FF003C] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
         <p className="text-xs text-slate-500 font-medium">Loading live hostel telemetry...</p>
       </div>
     );
@@ -143,29 +143,29 @@ export default function DashboardPage() {
 
     return (
       <div className="space-y-6">
-        {/* Vibrant Hero Welcome Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0a1936] via-[#0e2247] to-[#1a1442] border border-cyan-500/35 text-white p-6 shadow-xl">
-          <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-cyan-500/20 blur-2xl pointer-events-none" />
+        {/* Obsidian + Chrome + Laser Crimson Welcome Banner */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0A0A0C] via-[#121217] to-[#1D060D] border border-[#E2E8F0]/20 text-white p-5 sm:p-6 shadow-xl">
+          <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-[#FF003C]/20 blur-2xl pointer-events-none" />
           <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-cyan-300 text-[11px] font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1.5 text-[#FF003C] text-[11px] font-bold uppercase tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
                 Resident Personal Portal
               </span>
-              <h1 className="text-2xl font-extrabold tracking-tight mt-1">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-1 text-white">
                 Welcome back, {currentUser.name}!
               </h1>
               <p className="text-slate-300 text-xs mt-1">
-                Student ID: <span className="font-mono text-cyan-300 font-bold">{residentData?.studentId || 'N/A'}</span> &bull; {residentData?.department} ({residentData?.course})
+                Student ID: <span className="font-mono text-[#E2E8F0] font-bold">{residentData?.studentId || 'N/A'}</span> &bull; {residentData?.department} ({residentData?.course})
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold rounded-full">
+              <span className="px-3 py-1 bg-[#E2E8F0]/10 text-[#E2E8F0] border border-[#E2E8F0]/25 text-xs font-bold rounded-full">
                 Status: {residentData?.status || 'ACTIVE'}
               </span>
               <Link
                 href="/dashboard/leave"
-                className="px-3.5 py-1.5 bg-gradient-to-r from-cyan-500 to-indigo-600 text-white text-xs font-semibold rounded-xl shadow hover:brightness-110 transition"
+                className="px-3.5 py-1.5 bg-gradient-to-r from-[#FF003C] to-[#B9002B] text-white text-xs font-semibold rounded-xl shadow hover:brightness-110 transition"
               >
                 + Apply Leave
               </Link>
@@ -173,13 +173,13 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Colorful Resident Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        {/* Resident Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Room & Bed */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 border-t-4 border-t-cyan-500 shadow-sm">
+          <div className="bg-white rounded-2xl p-5 border border-slate-200 border-t-4 border-t-[#FF003C] shadow-sm">
             <div className="flex items-center justify-between text-slate-500 mb-2">
               <span className="text-xs font-bold uppercase tracking-wider">Allocated Bed</span>
-              <div className="p-2 rounded-lg bg-cyan-500/15 text-cyan-500">
+              <div className="p-2 rounded-lg bg-[#FF003C]/15 text-[#FF003C]">
                 <Building2 className="w-4 h-4" />
               </div>
             </div>
@@ -350,17 +350,17 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Vibrant Gradient Top Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#09162e] via-[#111938] to-[#1d113d] border border-cyan-500/30 p-6 shadow-xl text-white">
-        <div className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-violet-500/20 blur-3xl pointer-events-none" />
+      {/* Obsidian + Chrome + Laser Crimson Hero Banner */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0A0A0C] via-[#121217] to-[#20060D] border border-[#E2E8F0]/20 p-5 sm:p-6 shadow-xl text-white">
+        <div className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-[#FF003C]/20 blur-3xl pointer-events-none" />
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 text-cyan-300 text-xs font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1.5 text-[#FF003C] text-xs font-bold uppercase tracking-wider">
               <Sparkles className="w-3.5 h-3.5" />
-              {isAdmin ? 'System Administration Command' : 'Warden Operations Command'}
+              {isAdmin ? 'System Administration Command' : 'Warden Scoped Block Command'}
             </span>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white mt-1">
-              {isAdmin ? 'Hostel Executive Overview' : 'Daily Hostel Management'}
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-1">
+              {isAdmin ? 'Hostel Executive Overview' : 'Assigned Block Management'}
             </h1>
             <p className="text-xs text-slate-300 mt-0.5">
               Live database monitoring of rooms, bed availability, financial dues, and workflow queues.
@@ -369,14 +369,14 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               href="/dashboard/allocations"
-              className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:brightness-110 text-white text-xs font-bold rounded-xl shadow-lg shadow-cyan-500/25 flex items-center gap-1.5 transition"
+              className="px-4 py-2 bg-gradient-to-r from-[#FF003C] to-[#B9002B] hover:brightness-110 text-white text-xs font-bold rounded-xl shadow-lg shadow-[#FF003C]/30 flex items-center gap-1.5 transition"
             >
               <CheckSquare className="w-3.5 h-3.5" />
               <span>Allocate Bed</span>
             </Link>
             <Link
               href="/dashboard/availability"
-              className="px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition"
+              className="px-4 py-2 bg-[#E2E8F0]/10 hover:bg-[#E2E8F0]/20 border border-[#E2E8F0]/30 text-[#E2E8F0] text-xs font-bold rounded-xl flex items-center gap-1.5 transition"
             >
               <Grid3X3 className="w-3.5 h-3.5" />
               <span>Bed Grid</span>
@@ -385,28 +385,28 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Primary Colorful KPI Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Primary KPI Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Residents */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-cyan-500 shadow-sm">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-[#FF003C] shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Registered Residents</span>
-            <div className="p-2 rounded-lg bg-cyan-500/15 text-cyan-500">
+            <div className="p-2 rounded-lg bg-[#FF003C]/15 text-[#FF003C]">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{stats?.totalResidents || 0}</p>
-          <Link href="/dashboard/residents" className="inline-flex items-center gap-1 text-[11px] text-teal-600 font-semibold mt-2 hover:underline">
+          <Link href="/dashboard/residents" className="inline-flex items-center gap-1 text-[11px] text-rose-500 font-semibold mt-2 hover:underline">
             <span>Manage residents</span>
             <ArrowUpRight className="w-3 h-3" />
           </Link>
         </div>
 
         {/* Occupancy Rate */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-indigo-500 shadow-sm">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-slate-300 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Hostel Occupancy</span>
-            <div className="p-2 rounded-lg bg-indigo-500/15 text-indigo-400">
+            <div className="p-2 rounded-lg bg-slate-200/15 text-slate-300">
               <Activity className="w-4 h-4" />
             </div>
           </div>

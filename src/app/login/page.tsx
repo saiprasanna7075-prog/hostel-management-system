@@ -165,16 +165,24 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#050811] text-slate-100 flex items-center justify-center p-4 overflow-hidden">
-      {/* Ambient Colorful Dark Mesh Backdrop */}
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#0A0A0C] text-[#E2E8F0] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+      {/* 3D 4K Obsidian + Chrome Silver + Laser Crimson Backdrop Layer */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 -left-40 w-[540px] h-[540px] rounded-full bg-cyan-500/20 blur-[130px] animate-pulse-slow" />
-        <div className="absolute -bottom-40 -right-40 w-[540px] h-[540px] rounded-full bg-violet-600/20 blur-[130px] animate-pulse-slow" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[460px] h-[460px] rounded-full bg-emerald-500/10 blur-[140px]" />
+        <img
+          src="/images/welcome-obsidian-crimson.jpg"
+          alt="3D Obsidian Architectural Hostel Scene"
+          className={`w-full h-full object-cover object-center transition-all duration-700 ${
+            enteredPortal ? 'opacity-20 scale-105 blur-sm' : 'opacity-80 scale-100'
+          }`}
+        />
+        {/* Clean negative-space center vignette & crimson ambient glow */}
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(10,10,12,0.58)_0%,rgba(10,10,12,0.88)_65%,rgba(10,10,12,0.97)_100%)]" />
+        <div className="absolute -top-32 left-1/4 w-[420px] h-[420px] rounded-full bg-[#FF003C]/12 blur-[130px]" />
+        <div className="absolute -bottom-32 right-1/4 w-[420px] h-[420px] rounded-full bg-[#E2E8F0]/10 blur-[140px]" />
       </div>
 
       {/* ===================================================================== */}
-      {/* STAGE 1: INTERACTIVE 3D WELCOME BOARD                                 */}
+      {/* STAGE 1: INTERACTIVE 3D OBSIDIAN / CHROME / CRIMSON WELCOME BOARD     */}
       {/* ===================================================================== */}
       {!enteredPortal ? (
         <div
@@ -184,84 +192,84 @@ export default function LoginPage() {
           onMouseLeave={resetBoardTilt}
         >
           <div
-            className="relative rounded-3xl bg-gradient-to-br from-[#0c1428]/95 via-[#0a1020]/95 to-[#140e2b]/95 backdrop-blur-2xl border border-cyan-400/30 shadow-[0_30px_90px_-20px_rgba(6,182,212,0.35),0_0_50px_-15px_rgba(139,92,246,0.3)] p-8 sm:p-12 text-center transition-transform duration-200 ease-out"
+            className="relative rounded-3xl bg-[#0A0A0C]/70 backdrop-blur-xl border border-[#E2E8F0]/20 shadow-[0_30px_100px_-20px_rgba(255,0,60,0.38),0_0_60px_-20px_rgba(226,232,240,0.18)] px-5 py-8 sm:p-12 text-center transition-transform duration-200 ease-out"
             style={{
               transform: `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
               transformStyle: 'preserve-3d',
             }}
           >
-            {/* Dynamic 3D Specular Light Sheen */}
+            {/* Dynamic 3D Chrome & Crimson Specular Sheen */}
             <div
-              className="pointer-events-none absolute inset-0 rounded-3xl opacity-50 transition-opacity duration-300"
+              className="pointer-events-none absolute inset-0 rounded-3xl opacity-70 transition-opacity duration-300"
               style={{
-                background: `radial-gradient(circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(56, 189, 248, 0.16), transparent 60%)`,
+                background: `radial-gradient(circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(255, 0, 60, 0.16), rgba(226, 232, 240, 0.06) 35%, transparent 65%)`,
               }}
             />
 
-            {/* Top Glowing 3D Gradient Edge */}
-            <div className="absolute inset-x-10 top-0 h-1 rounded-b-full bg-gradient-to-r from-cyan-400 via-violet-500 to-emerald-400" />
+            {/* Top Laser Crimson Streak */}
+            <div className="absolute inset-x-10 sm:inset-x-16 top-0 h-[2px] rounded-b-full bg-gradient-to-r from-transparent via-[#FF003C] to-transparent shadow-[0_0_18px_#FF003C]" />
 
-            {/* Floating 3D Emblem */}
+            {/* Floating 3D Chrome & Obsidian Emblem */}
             <div
-              className="relative mx-auto mb-7 w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-500 via-teal-500 to-indigo-600 p-[2px] shadow-[0_20px_40px_-10px_rgba(6,182,212,0.55)]"
+              className="relative mx-auto mb-6 sm:mb-7 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-[#E2E8F0] via-slate-400 to-[#FF003C] p-[1.5px] shadow-[0_20px_45px_-10px_rgba(255,0,60,0.55)]"
               style={{ transform: 'translateZ(48px)' }}
             >
-              <div className="w-full h-full rounded-[14px] bg-[#070d1d] flex items-center justify-center">
-                <Building2 className="w-10 h-10 text-cyan-300 drop-shadow-[0_0_12px_rgba(34,211,238,0.7)]" />
+              <div className="w-full h-full rounded-[14px] bg-[#0A0A0C] flex items-center justify-center">
+                <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-[#E2E8F0] drop-shadow-[0_0_12px_rgba(255,0,60,0.75)]" />
               </div>
             </div>
 
-            {/* Welcome Pill */}
+            {/* Chrome Silver Pill */}
             <div
-              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-xs font-semibold mb-4"
+              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#E2E8F0]/10 border border-[#E2E8F0]/25 text-[#E2E8F0] text-[11px] sm:text-xs font-semibold mb-4 tracking-wide"
               style={{ transform: 'translateZ(32px)' }}
             >
-              <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-              <span>Hostel &amp; Dormitory Portal</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#FF003C]" />
+              <span>Obsidian Edition &bull; Hostel Portal</span>
             </div>
 
-            {/* 3D Main Title */}
+            {/* Crisp Negative-Space 3D Hero Title */}
             <h1
               className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight"
               style={{ transform: 'translateZ(40px)' }}
             >
               Welcome to{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-teal-300 to-violet-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-[#E2E8F0] to-[#FF003C]">
                 Hostel MS Pro
               </span>
             </h1>
 
             <p
-              className="mt-4 text-sm sm:text-base text-slate-300 max-w-lg mx-auto leading-relaxed"
+              className="mt-3.5 sm:mt-4 text-xs sm:text-base text-[#E2E8F0]/80 max-w-lg mx-auto leading-relaxed"
               style={{ transform: 'translateZ(26px)' }}
             >
-              Clean, unified dormitory platform for hostel administration, gender-segregated block selection, fees, and student services.
+              Unified smart-key hostel command portal for building administration, warden-scoped blocks, and student room selection.
             </p>
 
             <div
-              className="mt-7 flex flex-wrap items-center justify-center gap-2.5 text-xs"
+              className="mt-6 sm:mt-7 flex flex-wrap items-center justify-center gap-2 text-[11px] sm:text-xs"
               style={{ transform: 'translateZ(24px)' }}
             >
-              <span className="px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
-                Unified Portal Login
+              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#E2E8F0]/20 text-[#E2E8F0] font-medium">
+                Unified Sign In
               </span>
-              <span className="px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
+              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#E2E8F0]/20 text-[#E2E8F0] font-medium">
                 Roll-Number Password Setup
               </span>
-              <span className="px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
-                Gender-Locked Block Selection
+              <span className="px-3 py-1.5 rounded-xl bg-[#0A0A0C]/85 border border-[#FF003C]/40 text-rose-200 font-medium">
+                Scoped Block Access
               </span>
             </div>
 
-            {/* Prominent "Good to Go" CTA Button */}
-            <div className="mt-9" style={{ transform: 'translateZ(52px)' }}>
+            {/* Laser Crimson "Good to Go" CTA Button */}
+            <div className="mt-8 sm:mt-9" style={{ transform: 'translateZ(52px)' }}>
               <button
                 type="button"
                 onClick={() => {
                   setEnteredPortal(true);
                   setError(null);
                 }}
-                className="group inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-base shadow-[0_14px_35px_-8px_rgba(6,182,212,0.65)] hover:shadow-[0_18px_45px_-6px_rgba(6,182,212,0.85)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+                className="group inline-flex items-center justify-center gap-3 w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-[#FF003C] via-rose-600 to-[#B9002B] hover:brightness-110 text-white font-bold text-sm sm:text-base border border-[#E2E8F0]/25 shadow-[0_14px_40px_-8px_rgba(255,0,60,0.75)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
               >
                 <span>Good to Go</span>
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -274,12 +282,12 @@ export default function LoginPage() {
         /* STAGE 2: ONE UNIFIED LOGIN + STUDENT PASSWORD CREATION              */
         /* =================================================================== */
         <div className="relative z-10 w-full max-w-md mx-auto">
-          <div className="rounded-2xl bg-[#0b1121]/95 backdrop-blur-2xl border border-slate-800 shadow-[0_24px_70px_-15px_rgba(6,182,212,0.28)] overflow-hidden">
-            {/* Vibrant Top Gradient Strip */}
-            <div className="h-1.5 w-full bg-gradient-to-r from-cyan-400 via-violet-500 to-emerald-400" />
+          <div className="rounded-2xl bg-[#0A0A0C]/90 backdrop-blur-2xl border border-[#E2E8F0]/20 shadow-[0_24px_80px_-15px_rgba(255,0,60,0.35)] overflow-hidden">
+            {/* Laser Crimson + Chrome Silver Top Bar */}
+            <div className="h-1 w-full bg-gradient-to-r from-[#E2E8F0]/60 via-[#FF003C] to-[#E2E8F0]/60" />
 
             {/* Clean Header */}
-            <div className="px-7 pt-5 pb-4 border-b border-slate-800/80 space-y-4">
+            <div className="px-5 sm:px-7 pt-5 pb-4 border-b border-[#E2E8F0]/12 space-y-4">
               <div className="flex items-center justify-between">
                 <button
                   type="button"
@@ -288,19 +296,19 @@ export default function LoginPage() {
                     setError(null);
                     setSuccessMsg(null);
                   }}
-                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-cyan-300 transition"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E2E8F0]/70 hover:text-[#FF003C] transition"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Welcome Board</span>
                 </button>
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-cyan-300">
-                  <Building2 className="w-3.5 h-3.5" />
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#E2E8F0]">
+                  <Building2 className="w-3.5 h-3.5 text-[#FF003C]" />
                   <span>Hostel MS Pro</span>
                 </div>
               </div>
 
               {/* Clean 2-Tab Switcher: Unified Sign In | New Student Create Password */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-zinc-950 border border-[#E2E8F0]/15">
                 <button
                   type="button"
                   onClick={() => {
@@ -309,8 +317,8 @@ export default function LoginPage() {
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
                     activeTab === 'signin'
-                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-gradient-to-r from-[#FF003C] to-[#B9002B] text-white shadow'
+                      : 'text-[#E2E8F0]/60 hover:text-white'
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
@@ -325,8 +333,8 @@ export default function LoginPage() {
                   }}
                   className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
                     activeTab === 'activate'
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#E2E8F0] text-[#0A0A0C] shadow'
+                      : 'text-[#E2E8F0]/60 hover:text-white'
                   }`}
                 >
                   <GraduationCap className="w-3.5 h-3.5" />
@@ -335,7 +343,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            <div className="p-7 pt-5">
+            <div className="p-5 sm:p-7 pt-5">
               {successMsg && (
                 <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-xs flex items-start gap-2.5">
                   <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-400" />
@@ -344,8 +352,8 @@ export default function LoginPage() {
               )}
 
               {error && (
-                <div className="mb-4 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-400" />
+                <div className="mb-4 p-3.5 rounded-xl bg-[#FF003C]/15 border border-[#FF003C]/45 text-rose-200 text-xs flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#FF003C]" />
                   <div>
                     <span className="font-bold block text-rose-300">
                       {error.code ? `[${error.code}]` : 'Notice'}
@@ -357,16 +365,16 @@ export default function LoginPage() {
 
               {activeTab === 'signin' ? (
                 <form onSubmit={handleSignIn} className="space-y-4">
-                  <p className="text-[11px] text-slate-400 text-center">
+                  <p className="text-[11px] text-[#E2E8F0]/70 text-center">
                     Single portal login for <strong>Admin</strong>, <strong>Warden</strong>, and <strong>Students</strong> (use your Roll Number).
                   </p>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#E2E8F0] mb-1.5">
                       Roll Number / Username
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E2E8F0]">
                         <User className="w-4 h-4" />
                       </div>
                       <input
@@ -374,18 +382,18 @@ export default function LoginPage() {
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
                         placeholder="Enter Roll Number or Staff Username"
-                        className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400 transition"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/90 border border-[#E2E8F0]/20 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/50 focus:border-[#FF003C] transition"
                         disabled={loading}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#E2E8F0] mb-1.5">
                       Password
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-violet-400">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#FF003C]">
                         <Lock className="w-4 h-4" />
                       </div>
                       <input
@@ -393,13 +401,13 @@ export default function LoginPage() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••"
-                        className="w-full pl-10 pr-10 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-400 transition"
+                        className="w-full pl-10 pr-10 py-2.5 bg-zinc-950/90 border border-[#E2E8F0]/20 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/50 focus:border-[#FF003C] transition"
                         disabled={loading}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-cyan-300 transition"
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-400 hover:text-white transition"
                         tabIndex={-1}
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -410,7 +418,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition disabled:opacity-50"
+                    className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-[#FF003C] to-[#B9002B] hover:brightness-110 text-white font-semibold text-sm rounded-xl border border-[#E2E8F0]/20 shadow-lg shadow-[#FF003C]/30 flex items-center justify-center gap-2 transition disabled:opacity-50"
                   >
                     {loading ? (
                       <span>Signing In...</span>
@@ -422,14 +430,14 @@ export default function LoginPage() {
                     )}
                   </button>
 
-                  <div className="pt-3 border-t border-slate-800/80 text-center">
+                  <div className="pt-3 border-t border-[#E2E8F0]/10 text-center">
                     <button
                       type="button"
                       onClick={() => {
                         setActiveTab('activate');
                         setError(null);
                       }}
-                      className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold transition"
+                      className="text-xs text-[#E2E8F0] hover:text-[#FF003C] font-semibold transition"
                     >
                       New student? Type your Roll Number &amp; create password &rarr;
                     </button>
@@ -437,23 +445,23 @@ export default function LoginPage() {
                 </form>
               ) : (
                 <form onSubmit={handleActivateStudent} className="space-y-3.5">
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 leading-relaxed">
+                  <div className="p-3 rounded-xl bg-[#E2E8F0]/10 border border-[#E2E8F0]/20 text-[11px] text-[#E2E8F0] leading-relaxed">
                     Enter the <strong>Roll Number</strong> given by Admin and verify your <strong>Full Name</strong> (or Email) to create your password. Your Roll Number becomes your login username.
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#E2E8F0]">
                         Roll Number (Username) *
                       </label>
                       {rollNumber.trim() && (
-                        <span className="text-[10px] font-mono text-emerald-300">
+                        <span className="text-[10px] font-mono text-[#FF003C]">
                           Username: {rollNumber.trim()}
                         </span>
                       )}
                     </div>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-400">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E2E8F0]">
                         <GraduationCap className="w-4 h-4" />
                       </div>
                       <input
@@ -462,18 +470,18 @@ export default function LoginPage() {
                         value={rollNumber}
                         onChange={(e) => setRollNumber(e.target.value)}
                         placeholder="Roll Number given by Admin"
-                        className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-400 transition"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/90 border border-[#E2E8F0]/20 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/50 focus:border-[#FF003C] transition"
                         disabled={activating}
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#E2E8F0] mb-1">
                       Registered Full Name or Email *
                     </label>
                     <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E2E8F0]">
                         <User className="w-4 h-4" />
                       </div>
                       <input
@@ -482,7 +490,7 @@ export default function LoginPage() {
                         value={verification}
                         onChange={(e) => setVerification(e.target.value)}
                         placeholder="Full Name or Email entered by Admin"
-                        className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400 transition"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-zinc-950/90 border border-[#E2E8F0]/20 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/50 focus:border-[#FF003C] transition"
                         disabled={activating}
                       />
                     </div>
@@ -490,11 +498,11 @@ export default function LoginPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#E2E8F0] mb-1">
                         Create Password *
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-violet-400">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#FF003C]">
                           <KeyRound className="w-3.5 h-3.5" />
                         </div>
                         <input
@@ -503,13 +511,13 @@ export default function LoginPage() {
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="Min 6 chars"
-                          className="w-full pl-9 pr-8 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition"
+                          className="w-full pl-9 pr-8 py-2.5 bg-zinc-950/90 border border-[#E2E8F0]/20 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/50 transition"
                           disabled={activating}
                         />
                         <button
                           type="button"
                           onClick={() => setShowActivatePassword(!showActivatePassword)}
-                          className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-cyan-300"
+                          className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-zinc-400 hover:text-white"
                           tabIndex={-1}
                         >
                           {showActivatePassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -518,11 +526,11 @@ export default function LoginPage() {
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#E2E8F0] mb-1">
                         Confirm Password *
                       </label>
                       <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-violet-400">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#FF003C]">
                           <Lock className="w-3.5 h-3.5" />
                         </div>
                         <input
@@ -531,7 +539,7 @@ export default function LoginPage() {
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="Re-enter password"
-                          className="w-full pl-9 pr-3 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition"
+                          className="w-full pl-9 pr-3 py-2.5 bg-zinc-950/90 border border-[#E2E8F0]/20 rounded-xl text-xs text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/50 transition"
                           disabled={activating}
                         />
                       </div>
@@ -541,7 +549,7 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={activating}
-                    className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition disabled:opacity-50"
+                    className="w-full mt-2 py-3 px-4 bg-[#E2E8F0] hover:bg-white text-[#0A0A0C] font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 transition disabled:opacity-50"
                   >
                     {activating ? (
                       <span>Creating Password...</span>

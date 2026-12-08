@@ -328,12 +328,20 @@ export async function checkOut(
   };
 }
 
-export async function getAllocations(filters?: { status?: string; residentId?: string; bedId?: string }) {
+export async function getAllocations(filters?: {
+  status?: string;
+  residentId?: string;
+  bedId?: string;
+  allowedBlockIds?: string[];
+}) {
   return prisma.allocation.findMany({
     where: {
       ...(filters?.status ? { status: filters.status } : {}),
       ...(filters?.residentId ? { residentId: filters.residentId } : {}),
       ...(filters?.bedId ? { bedId: filters.bedId } : {}),
+      ...(filters?.allowedBlockIds !== undefined
+        ? { bed: { room: { floor: { blockId: { in: filters.allowedBlockIds } } } } }
+        : {}),
     },
     orderBy: { allocationDate: 'desc' },
     include: {
@@ -344,7 +352,11 @@ export async function getAllocations(filters?: { status?: string; residentId?: s
             include: {
               floor: {
                 include: {
-                  block: true,
+                  block: {
+                    include: {
+                      hostel: true,
+                    },
+                  },
                 },
               },
             },

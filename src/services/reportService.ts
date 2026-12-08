@@ -65,8 +65,9 @@ export function calculateOccupancyFromRooms(
 /**
  * Generate complete hostel occupancy report from database
  */
-export async function generateOccupancyReport(): Promise<OccupancyStats> {
+export async function generateOccupancyReport(allowedBlockIds?: string[]): Promise<OccupancyStats> {
   const blocks = await prisma.block.findMany({
+    where: allowedBlockIds !== undefined ? { id: { in: allowedBlockIds } } : undefined,
     include: {
       floors: {
         include: {
@@ -118,13 +119,26 @@ export async function generateOccupancyReport(): Promise<OccupancyStats> {
 /**
  * Get all 10 reports required by SRS FR-16
  */
-export async function getReportData(reportType: string) {
+export async function getReportData(reportType: string, allowedBlockIds?: string[]) {
+  const scopedResidentFilter =
+    allowedBlockIds !== undefined
+      ? {
+          allocations: {
+            some: { status: 'ACTIVE', bed: { room: { floor: { blockId: { in: allowedBlockIds } } } } },
+          },
+        }
+      : undefined;
+
+  const scopedBedFilter =
+    allowedBlockIds !== undefined ? { room: { floor: { blockId: { in: allowedBlockIds } } } } : undefined;
+
   switch (reportType) {
     case 'occupancy':
-      return generateOccupancyReport();
+      return generateOccupancyReport(allowedBlockIds);
 
     case 'residents':
       return prisma.resident.findMany({
+        where: scopedResidentFilter,
         orderBy: { studentId: 'asc' },
         include: {
           allocations: {
@@ -132,7 +146,7 @@ export async function getReportData(reportType: string) {
             include: {
               bed: {
                 include: {
-                  room: { include: { floor: { include: { block: true } } } },
+                  room: { include: { floor: { include: { block: { include: { hostel: true } } } } } },
                 },
               },
             },
@@ -143,6 +157,7 @@ export async function getReportData(reportType: string) {
 
     case 'available_beds':
       const allBeds = await prisma.bed.findMany({
+        where: scopedBedFilter,
         include: {
           room: { include: { floor: { include: { block: true } } } },
           allocations: { where: { status: 'ACTIVE' } },
@@ -152,6 +167,7 @@ export async function getReportData(reportType: string) {
 
     case 'occupied_beds':
       const takenBeds = await prisma.bed.findMany({
+        where: scopedBedFilter,
         include: {
           room: { include: { floor: { include: { block: true } } } },
           allocations: { where: { status: 'ACTIVE' }, include: { resident: true } },
@@ -164,6 +180,7 @@ export async function getReportData(reportType: string) {
 
     case 'fees':
       return prisma.feeRecord.findMany({
+        where: scopedResidentFilter ? { resident: scopedResidentFilter } : undefined,
         orderBy: { dueDate: 'asc' },
         include: { resident: true, payments: true },
       });
@@ -172,6 +189,7 @@ export async function getReportData(reportType: string) {
       return prisma.feeRecord.findMany({
         where: {
           status: { in: ['PENDING', 'PARTIALLY_PAID'] },
+          ...(scopedResidentFilter ? { resident: scopedResidentFilter } : {}),
         },
         orderBy: { balance: 'desc' },
         include: { resident: true },
@@ -179,24 +197,28 @@ export async function getReportData(reportType: string) {
 
     case 'leave_requests':
       return prisma.leaveRequest.findMany({
+        where: scopedResidentFilter ? { resident: scopedResidentFilter } : undefined,
         orderBy: { createdAt: 'desc' },
         include: { resident: true },
       });
 
     case 'complaints':
       return prisma.complaint.findMany({
+        where: scopedResidentFilter ? { resident: scopedResidentFilter } : undefined,
         orderBy: { createdAt: 'desc' },
         include: { resident: true },
       });
 
     case 'maintenance':
       return prisma.maintenanceRequest.findMany({
+        where: scopedResidentFilter ? { resident: scopedResidentFilter } : undefined,
         orderBy: { createdAt: 'desc' },
         include: { resident: true },
       });
 
     case 'visitors':
       return prisma.visitor.findMany({
+        where: scopedResidentFilter ? { resident: scopedResidentFilter } : undefined,
         orderBy: { visitDate: 'desc' },
         include: { resident: true },
       });

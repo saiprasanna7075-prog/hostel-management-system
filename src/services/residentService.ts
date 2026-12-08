@@ -191,6 +191,7 @@ export async function getResidents(filters?: {
   department?: string;
   eligibilityStatus?: string;
   status?: string;
+  allowedBlockIds?: string[];
 }) {
   const where: any = {};
 
@@ -207,6 +208,20 @@ export async function getResidents(filters?: {
   if (filters?.department) where.department = filters.department;
   if (filters?.eligibilityStatus) where.eligibilityStatus = filters.eligibilityStatus;
   if (filters?.status) where.status = filters.status;
+  if (filters?.allowedBlockIds !== undefined) {
+    where.allocations = {
+      some: {
+        status: 'ACTIVE',
+        bed: {
+          room: {
+            floor: {
+              blockId: { in: filters.allowedBlockIds },
+            },
+          },
+        },
+      },
+    };
+  }
 
   return prisma.resident.findMany({
     where,
@@ -221,7 +236,11 @@ export async function getResidents(filters?: {
                 include: {
                   floor: {
                     include: {
-                      block: true,
+                      block: {
+                        include: {
+                          hostel: true,
+                        },
+                      },
                     },
                   },
                 },

@@ -16,10 +16,12 @@ import {
   GraduationCap,
   AlertCircle,
   X,
+  Building2,
 } from 'lucide-react';
 
 export default function ResidentsPage() {
   const [residents, setResidents] = useState<any[]>([]);
+  const [wardenScope, setWardenScope] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
@@ -53,6 +55,7 @@ export default function ResidentsPage() {
       .then((data) => {
         if (data.success) {
           setResidents(data.residents || []);
+          setWardenScope(data.wardenScope || null);
         }
       })
       .catch((err) => console.error(err))
@@ -136,6 +139,31 @@ export default function ResidentsPage() {
         </div>
       )}
 
+      {wardenScope && (
+        <div className="p-3.5 bg-slate-900 border border-rose-500/30 text-slate-100 text-xs rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <Building2 className="w-4 h-4 text-rose-400 flex-shrink-0" />
+            <div>
+              <span className="font-bold text-white">Warden Block Scope Active:</span>{' '}
+              {wardenScope.assignments?.length > 0 ? (
+                <span className="text-slate-300">
+                  Showing only students assigned to{' '}
+                  {wardenScope.assignments
+                    .map((a: any) =>
+                      a.blockName ? `${a.hostelName} • ${a.blockName}` : `${a.hostelName} (All Blocks)`
+                    )
+                    .join(', ')}
+                </span>
+              ) : (
+                <span className="text-amber-300 font-semibold">
+                  You have no assigned Building or Block yet. Ask Administrator to assign your scope.
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Filter & Search Bar */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center gap-3">
         <form onSubmit={handleSearchSubmit} className="relative flex-1 w-full">
@@ -201,8 +229,8 @@ export default function ResidentsPage() {
                   <th className="py-3 px-4">Student ID</th>
                   <th className="py-3 px-4">Name</th>
                   <th className="py-3 px-4">Contact</th>
-                  <th className="py-3 px-4">Department & Course</th>
-                  <th className="py-3 px-4">Current Bed</th>
+                  <th className="py-3 px-4">Department &amp; Course</th>
+                  <th className="py-3 px-4">Building, Block &amp; Room</th>
                   <th className="py-3 px-4">Eligibility</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
@@ -233,9 +261,16 @@ export default function ResidentsPage() {
                       </td>
                       <td className="py-3 px-4">
                         {activeAlloc ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded text-[11px] font-medium">
-                            {activeAlloc.bed.room.floor.block.name} - Room {activeAlloc.bed.room.roomNumber} ({activeAlloc.bed.bedNumber})
-                          </span>
+                          <div className="space-y-0.5">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded text-[10px] font-bold uppercase tracking-wide">
+                              <Building2 className="w-2.5 h-2.5" />
+                              {activeAlloc.bed.room.floor.block.hostel?.name || 'Hostel'} &bull;{' '}
+                              {activeAlloc.bed.room.floor.block.name}
+                            </span>
+                            <span className="block text-[11px] font-medium text-slate-600">
+                              Room {activeAlloc.bed.room.roomNumber} (Bed {activeAlloc.bed.bedNumber})
+                            </span>
+                          </div>
                         ) : (
                           <span className="text-slate-400 text-[11px] italic">Not Allocated</span>
                         )}

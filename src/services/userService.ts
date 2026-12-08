@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { hashPassword, type UserSession } from '@/lib/auth';
 import { auditLog } from './auditService';
+import { assignWardenScopes } from './wardenScopeService';
 
 export async function createUser(
   admin: UserSession,
@@ -12,6 +13,7 @@ export async function createUser(
     email?: string;
     phone?: string;
     residentId?: string;
+    assignments?: Array<{ hostelId?: string | null; blockId?: string | null }>;
   }
 ) {
   if (admin.role !== 'ADMIN') {
@@ -51,6 +53,13 @@ export async function createUser(
     entityId: user.id,
     newValue: { username: user.username, role: user.role, name: user.name },
   });
+
+  if (data.role === 'WARDEN' && data.assignments && data.assignments.length > 0) {
+    await assignWardenScopes(admin, {
+      wardenUserId: user.id,
+      assignments: data.assignments,
+    });
+  }
 
   return {
     success: true,
@@ -120,6 +129,24 @@ export async function getUsers() {
           studentId: true,
           department: true,
           course: true,
+        },
+      },
+      wardenAssignments: {
+        select: {
+          id: true,
+          hostelId: true,
+          blockId: true,
+          hostel: { select: { id: true, name: true, code: true } },
+          block: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+              gender: true,
+              hostelId: true,
+              hostel: { select: { id: true, name: true, code: true } },
+            },
+          },
         },
       },
     },

@@ -48,13 +48,19 @@ export async function getAvailability(filters?: {
   floorId?: string;
   roomId?: string;
   status?: ComputedBedStatus;
+  allowedBlockIds?: string[];
 }): Promise<BedAvailabilityItem[]> {
-  const whereRoom: any = {};
-  if (filters?.roomId) whereRoom.id = filters.roomId;
-  if (filters?.floorId) whereRoom.floorId = filters.floorId;
-
-  const whereFloor: any = {};
-  if (filters?.blockId) whereFloor.blockId = filters.blockId;
+  const blockWhere: any = {};
+  if (filters?.hostelId) blockWhere.hostelId = filters.hostelId;
+  if (filters?.allowedBlockIds !== undefined) {
+    if (filters?.blockId) {
+      blockWhere.id = filters.allowedBlockIds.includes(filters.blockId) ? filters.blockId : '__NONE__';
+    } else {
+      blockWhere.id = { in: filters.allowedBlockIds };
+    }
+  } else if (filters?.blockId) {
+    blockWhere.id = filters.blockId;
+  }
 
   const beds = await prisma.bed.findMany({
     where: {
@@ -62,10 +68,7 @@ export async function getAvailability(filters?: {
         ...(filters?.roomId ? { id: filters.roomId } : {}),
         floor: {
           ...(filters?.floorId ? { id: filters.floorId } : {}),
-          block: {
-            ...(filters?.blockId ? { id: filters.blockId } : {}),
-            ...(filters?.hostelId ? { hostelId: filters.hostelId } : {}),
-          },
+          block: blockWhere,
         },
       },
     },

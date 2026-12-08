@@ -19,10 +19,11 @@ model User {
   phone        String?
   residentId   String?       @unique
   resident     Resident?     @relation(fields: [residentId], references: [id])
-  notifications Notification[]
-  auditLogs    AuditLog[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  wardenAssignments WardenAssignment[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 }
 
 model Resident {
@@ -50,30 +51,47 @@ model Resident {
 }
 
 model Hostel {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  code        String   @unique
-  description String?
-  address     String?
-  blocks      Block[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String             @id @default(cuid())
+  name              String             @unique
+  code              String             @unique
+  description       String?
+  address           String?
+  blocks            Block[]
+  wardenAssignments WardenAssignment[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 }
 
 model Block {
-  id          String   @id @default(cuid())
-  hostelId    String
-  hostel      Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
-  name        String
-  code        String
-  gender      String   @default("COED") // MALE, FEMALE, COED
-  description String?
-  floors      Floor[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String             @id @default(cuid())
+  hostelId          String
+  hostel            Hostel             @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  name              String
+  code              String
+  gender            String             @default("COED") // MALE, FEMALE, COED
+  description       String?
+  floors            Floor[]
+  wardenAssignments WardenAssignment[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@unique([hostelId, name])
   @@unique([hostelId, code])
+}
+
+model WardenAssignment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hostelId  String?
+  hostel    Hostel?  @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  blockId   String?
+  block     Block?   @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([hostelId])
+  @@index([blockId])
 }
 
 model Floor {

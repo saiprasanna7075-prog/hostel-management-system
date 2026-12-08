@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getResidentById, updateResident } from '@/services/residentService';
+import { getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getCurrentUser();
@@ -19,6 +20,22 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const resident = await getResidentById(params.id);
   if (!resident) {
     return NextResponse.json({ success: false, message: 'Resident not found' }, { status: 404 });
+  }
+
+  // Warden can only inspect students residing inside their assigned block(s)/building(s)
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    const activeBlockId = resident.allocations.find((a) => a.status === 'ACTIVE')?.bed?.room?.floor?.blockId;
+    if (!activeBlockId || !scope.allowedBlockIds.includes(activeBlockId)) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'DENIED',
+          message: 'Access Denied: This student does not belong to your assigned block or building',
+        },
+        { status: 403 }
+      );
+    }
   }
 
   return NextResponse.json({ success: true, resident });

@@ -157,11 +157,11 @@ export function BlockCapacityBarChart({ blocks }: { blocks: BlockStat[] }) {
     <div className="space-y-4">
       <div className="flex items-center justify-end gap-4 text-[11px]">
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-cyan-400 to-indigo-500" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-[#FF003C] to-rose-400" />
           <span className="text-slate-600 font-medium">Occupied</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-emerald-400 to-teal-500" />
+          <span className="w-2.5 h-2.5 rounded-sm bg-gradient-to-r from-slate-200 to-slate-400" />
           <span className="text-slate-600 font-medium">Available</span>
         </div>
       </div>
@@ -177,34 +177,34 @@ export function BlockCapacityBarChart({ blocks }: { blocks: BlockStat[] }) {
                 <span className="font-bold text-slate-900">{b.blockName}</span>
                 <div className="flex items-center gap-2 tabular-nums">
                   <span className="text-[11px] text-slate-500">{b.totalBeds} total beds</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
                     {b.occupancyPercentage}% full
                   </span>
                 </div>
               </div>
 
-              {/* Dual Vibrant Gradient Bars */}
+              {/* Dual Laser Crimson & Chrome Silver Bars */}
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-2.5 bg-slate-200/40 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="flex-1 h-2.5 bg-slate-200/40 dark:bg-zinc-900 rounded-full overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-500 transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-[#FF003C] to-rose-500 transition-all duration-500"
                       style={{ width: `${occWidth}%` }}
                     />
                   </div>
-                  <span className="w-14 text-right text-[11px] font-semibold text-blue-600 dark:text-cyan-400 tabular-nums">
+                  <span className="w-14 text-right text-[11px] font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
                     {b.occupiedBeds} occ
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-2.5 bg-slate-200/40 dark:bg-slate-800 rounded-full overflow-hidden">
+                  <div className="flex-1 h-2.5 bg-slate-200/40 dark:bg-zinc-900 rounded-full overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500"
+                      className="h-full rounded-full bg-gradient-to-r from-slate-200 to-slate-400 transition-all duration-500"
                       style={{ width: `${availWidth}%` }}
                     />
                   </div>
-                  <span className="w-14 text-right text-[11px] font-semibold text-emerald-600 tabular-nums">
+                  <span className="w-14 text-right text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
                     {b.availableBeds} free
                   </span>
                 </div>

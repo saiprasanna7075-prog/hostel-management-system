@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
+import prisma from '@/lib/prisma';
 import { allocateBed, getAllocations } from '@/services/allocationService';
+import { canStaffAccessBlock, getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest) {
   const session = await getCurrentUser();
@@ -14,7 +16,13 @@ export async function GET(req: NextRequest) {
   // Residents only see their own allocations
   const residentId = session.role === 'RESIDENT' ? (session.residentId || 'NONE') : (searchParams.get('residentId') || undefined);
 
-  const allocations = await getAllocations({ status, residentId });
+  let allowedBlockIds: string[] | undefined;
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    allowedBlockIds = scope.allowedBlockIds;
+  }
+
+  const allocations = await getAllocations({ status, residentId, allowedBlockIds });
   return NextResponse.json({ success: true, allocations });
 }
 
@@ -35,6 +43,27 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { residentId, bedId, notes } = body;
+
+    // Warden may only allocate beds within their assigned block(s)/building(s)
+    if (session.role === 'WARDEN' && bedId) {
+      const targetBed = await prisma.bed.findUnique({
+        where: { id: bedId },
+        include: { room: { include: { floor: true } } },
+      });
+      if (targetBed) {
+        const permitted = await canStaffAccessBlock(session, targetBed.room.floor.blockId);
+        if (!permitted) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: 'DENIED',
+              message: 'Access Denied: You can only allocate beds inside your assigned building/block',
+            },
+            { status: 403 }
+          );
+        }
+      }
+    }
 
     const result = await allocateBed(
       { role: session.role, username: session.username, userId: session.userId },

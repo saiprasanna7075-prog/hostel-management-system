@@ -192,10 +192,15 @@ export async function saveBed(
   return { success: true, code: 'SUCCESS', bed };
 }
 
-export async function getHostelStructure() {
+export async function getHostelStructure(allowedBlockIds?: string[]) {
   return prisma.hostel.findMany({
+    where:
+      allowedBlockIds !== undefined
+        ? { blocks: { some: { id: { in: allowedBlockIds } } } }
+        : undefined,
     include: {
       blocks: {
+        where: allowedBlockIds !== undefined ? { id: { in: allowedBlockIds } } : undefined,
         include: {
           floors: {
             include: {

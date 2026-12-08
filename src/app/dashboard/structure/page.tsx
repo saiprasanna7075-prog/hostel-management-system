@@ -16,6 +16,8 @@ import {
 
 export default function HostelStructurePage() {
   const [structure, setStructure] = useState<any[]>([]);
+  const [currentUserRole, setCurrentUserRole] = useState<string>('ADMIN');
+  const [wardenScope, setWardenScope] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const [modalData, setModalData] = useState<any>({});
@@ -25,11 +27,14 @@ export default function HostelStructurePage() {
 
   const loadStructure = () => {
     setLoading(true);
-    fetch('/api/structure')
-      .then((res) => res.json())
-      .then((data) => {
+    Promise.all([fetch('/api/auth/me').then((r) => r.json()), fetch('/api/structure').then((r) => r.json())])
+      .then(([meData, data]) => {
+        if (meData.success && meData.user) {
+          setCurrentUserRole(meData.user.role);
+        }
         if (data.success) {
           setStructure(data.structure || []);
+          setWardenScope(data.wardenScope || null);
           // Expand all blocks by default
           const exp: Record<string, boolean> = {};
           data.structure.forEach((h: any) =>
@@ -93,28 +98,32 @@ export default function HostelStructurePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => {
-              setActiveModal('HOSTEL');
-              setModalData({});
-              setError(null);
-            }}
-            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Building</span>
-          </button>
-          <button
-            onClick={() => {
-              setActiveModal('BLOCK');
-              setModalData({ hostelId: structure[0]?.id || '', gender: 'MALE' });
-              setError(null);
-            }}
-            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Block</span>
-          </button>
+          {currentUserRole === 'ADMIN' && (
+            <>
+              <button
+                onClick={() => {
+                  setActiveModal('HOSTEL');
+                  setModalData({});
+                  setError(null);
+                }}
+                className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Building</span>
+              </button>
+              <button
+                onClick={() => {
+                  setActiveModal('BLOCK');
+                  setModalData({ hostelId: structure[0]?.id || '', gender: 'MALE' });
+                  setError(null);
+                }}
+                className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Block</span>
+              </button>
+            </>
+          )}
           <button
             onClick={() => {
               setActiveModal('FLOOR');

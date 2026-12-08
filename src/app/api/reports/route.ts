@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getReportData, convertToCSV } from '@/services/reportService';
+import { getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest) {
   const session = await getCurrentUser();
@@ -21,7 +22,13 @@ export async function GET(req: NextRequest) {
   const format = searchParams.get('format') || 'json';
 
   try {
-    const data = await getReportData(type);
+    let allowedBlockIds: string[] | undefined;
+    if (session.role === 'WARDEN') {
+      const scope = await getWardenScope(session.userId);
+      allowedBlockIds = scope.allowedBlockIds;
+    }
+
+    const data = await getReportData(type, allowedBlockIds);
 
     if (format === 'csv') {
       const arrayData = Array.isArray(data) ? data : (data as any).breakdownByBlock || [data];
