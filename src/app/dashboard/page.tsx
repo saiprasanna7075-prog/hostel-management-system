@@ -196,7 +196,14 @@ export default function DashboardPage() {
             ) : (
               <div>
                 <p className="text-sm font-bold text-amber-600">No Bed Allocated</p>
-                <p className="text-xs text-slate-400 mt-1">Contact hostel warden for assignment</p>
+                <p className="text-xs text-slate-400 mt-1">Select an available room in your hostel block</p>
+                <Link
+                  href="/dashboard/choose-block"
+                  className="inline-flex items-center gap-1 text-xs text-cyan-500 font-bold mt-2 hover:underline"
+                >
+                  <span>Choose Block &amp; Bed</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </Link>
               </div>
             )}
           </div>

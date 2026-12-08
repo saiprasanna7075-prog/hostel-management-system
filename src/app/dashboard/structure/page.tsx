@@ -95,8 +95,20 @@ export default function HostelStructurePage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => {
+              setActiveModal('HOSTEL');
+              setModalData({});
+              setError(null);
+            }}
+            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Building</span>
+          </button>
+          <button
+            onClick={() => {
               setActiveModal('BLOCK');
               setModalData({ hostelId: structure[0]?.id || '', gender: 'MALE' });
+              setError(null);
             }}
             className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
           >
@@ -105,8 +117,20 @@ export default function HostelStructurePage() {
           </button>
           <button
             onClick={() => {
+              setActiveModal('FLOOR');
+              setModalData({ floorNumber: 1, name: 'First Floor' });
+              setError(null);
+            }}
+            className="px-3 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Floor</span>
+          </button>
+          <button
+            onClick={() => {
               setActiveModal('ROOM');
               setModalData({ capacity: 2, roomType: 'DOUBLE' });
+              setError(null);
             }}
             className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
           >
@@ -117,6 +141,7 @@ export default function HostelStructurePage() {
             onClick={() => {
               setActiveModal('BED');
               setModalData({});
+              setError(null);
             }}
             className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 flex items-center gap-1.5 transition"
           >
@@ -141,8 +166,24 @@ export default function HostelStructurePage() {
             Loading hostel structure...
           </div>
         ) : structure.length === 0 ? (
-          <div className="bg-white p-8 rounded-xl border border-slate-200 text-center text-xs text-slate-500">
-            No hostel structures configured.
+          <div className="bg-white p-10 rounded-xl border border-slate-200 text-center space-y-3">
+            <Building2 className="w-8 h-8 text-cyan-500 mx-auto" />
+            <p className="text-sm font-bold text-slate-900">No Hostel Buildings Configured Yet</p>
+            <p className="text-xs text-slate-500">
+              Start by adding your Hostel Building, then add Male/Female Blocks, Floors, Rooms, and Beds.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveModal('HOSTEL');
+                setModalData({});
+                setError(null);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add First Hostel Building</span>
+            </button>
           </div>
         ) : (
           structure.map((hostel) => (
@@ -290,6 +331,91 @@ export default function HostelStructurePage() {
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{error}</span>
                 </div>
+              )}
+
+              {activeModal === 'HOSTEL' && (
+                <>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Hostel / Building Name *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Main University Hostel"
+                      value={modalData.name || ''}
+                      onChange={(e) => setModalData({ ...modalData, name: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Building Code *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. BLDG-01"
+                      value={modalData.code || ''}
+                      onChange={(e) => setModalData({ ...modalData, code: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Campus Address (Optional)</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. North Campus"
+                      value={modalData.address || ''}
+                      onChange={(e) => setModalData({ ...modalData, address: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeModal === 'FLOOR' && (
+                <>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Select Block *</label>
+                    <select
+                      required
+                      value={modalData.blockId || ''}
+                      onChange={(e) => setModalData({ ...modalData, blockId: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg"
+                    >
+                      <option value="">-- Choose Block --</option>
+                      {structure.flatMap((h) =>
+                        h.blocks.map((b: any) => (
+                          <option key={b.id} value={b.id}>
+                            {h.name} &rarr; {b.name} ({b.gender})
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Floor Number *</label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="50"
+                        required
+                        value={modalData.floorNumber ?? 1}
+                        onChange={(e) => setModalData({ ...modalData, floorNumber: parseInt(e.target.value, 10) })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Floor Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. First Floor"
+                        value={modalData.name || ''}
+                        onChange={(e) => setModalData({ ...modalData, name: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg"
+                      />
+                    </div>
+                  </div>
+                </>
               )}
 
               {activeModal === 'BLOCK' && (

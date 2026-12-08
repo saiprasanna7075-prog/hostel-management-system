@@ -18,6 +18,7 @@ import { getHostelStructure, saveHostel } from '../src/services/structureService
 import { getAllocations } from '../src/services/allocationService';
 import { getUserNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '../src/services/notificationService';
 import { changePassword, activateStudentAccount } from '../src/services/authService';
+import { getStudentSelectableBlocks, chooseStudentBed } from '../src/services/studentBlockService';
 import { hashPassword } from '../src/lib/auth';
 
 describe('Admin User Management & Comprehensive Service Integration', () => {
@@ -295,5 +296,66 @@ describe('Admin User Management & Comprehensive Service Integration', () => {
     // Cleanup test resident/user
     await prisma.user.deleteMany({ where: { residentId: resRecord.id } });
     await prisma.resident.delete({ where: { id: resRecord.id } });
+  });
+
+  it('studentBlockService: enforces male-only and female-only block restrictions', async () => {
+    const suffix = Date.now().toString().slice(-4);
+    const hostel = await prisma.hostel.create({
+      data: { name: `Test Hostel ${suffix}`, code: `TH-${suffix}` },
+    });
+    const maleBlock = await prisma.block.create({
+      data: { hostelId: hostel.id, name: `Boys Wing ${suffix}`, code: `MB-${suffix}`, gender: 'MALE' },
+    });
+    const femaleBlock = await prisma.block.create({
+      data: { hostelId: hostel.id, name: `Girls Wing ${suffix}`, code: `FB-${suffix}`, gender: 'FEMALE' },
+    });
+    const mFloor = await prisma.floor.create({
+      data: { blockId: maleBlock.id, floorNumber: 1, name: 'Floor 1' },
+    });
+    const fFloor = await prisma.floor.create({
+      data: { blockId: femaleBlock.id, floorNumber: 1, name: 'Floor 1' },
+    });
+    const mRoom = await prisma.room.create({ data: { floorId: mFloor.id, roomNumber: '101' } });
+    const fRoom = await prisma.room.create({ data: { floorId: fFloor.id, roomNumber: '201' } });
+    const mBed = await prisma.bed.create({ data: { roomId: mRoom.id, bedNumber: 'B-1' } });
+    const fBed = await prisma.bed.create({ data: { roomId: fRoom.id, bedNumber: 'B-2' } });
+
+    const maleStudent = await prisma.resident.create({
+      data: {
+        studentId: `M${suffix}`,
+        name: 'Male Test Student',
+        email: `male.${suffix}@college.edu`,
+        phone: '9000000001',
+        department: 'CSE',
+        course: 'B.Tech',
+        gender: 'MALE',
+      },
+    });
+    const maleSession = {
+      userId: 'u-male',
+      username: maleStudent.studentId,
+      role: 'RESIDENT' as const,
+      name: maleStudent.name,
+      residentId: maleStudent.id,
+    };
+
+    const blocksRes = await getStudentSelectableBlocks(maleSession);
+    expect(blocksRes.success).toBe(true);
+    expect(blocksRes.blocks?.some((b) => b.id === maleBlock.id)).toBe(true);
+    expect(blocksRes.blocks?.some((b) => b.id === femaleBlock.id)).toBe(false);
+
+    // Male cannot select Female bed
+    const deniedFemale = await chooseStudentBed(maleSession, fBed.id);
+    expect(deniedFemale.success).toBe(false);
+    expect(deniedFemale.code).toBe('ERR_GENDER_RESTRICTED');
+
+    // Male can select Male bed
+    const okMale = await chooseStudentBed(maleSession, mBed.id);
+    expect(okMale.success).toBe(true);
+
+    // Cleanup
+    await prisma.allocation.deleteMany({ where: { residentId: maleStudent.id } });
+    await prisma.resident.delete({ where: { id: maleStudent.id } });
+    await prisma.hostel.delete({ where: { id: hostel.id } });
   });
 });

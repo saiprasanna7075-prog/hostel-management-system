@@ -2,11 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { activateStudentAccount } from '@/services/authService';
 import { z } from 'zod';
 
-const ActivateStudentSchema = z.object({
-  rollNumber: z.string().min(1, 'Roll Number is required'),
-  email: z.string().email('Please enter your valid registered email address'),
-  password: z.string().min(6, 'Password must be at least 6 characters long'),
-});
+const ActivateStudentSchema = z
+  .object({
+    rollNumber: z.string().min(1, 'Roll Number is required'),
+    verification: z.string().optional(),
+    email: z.string().optional(),
+    password: z.string().min(6, 'Password must be at least 6 characters long'),
+  })
+  .refine((d) => Boolean((d.verification && d.verification.trim()) || (d.email && d.email.trim())), {
+    message: 'Please enter your Full Name or Registered Email for verification',
+  });
 
 export async function POST(req: NextRequest) {
   try {

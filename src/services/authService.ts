@@ -188,7 +188,8 @@ export async function changePassword(
  */
 export async function activateStudentAccount(input: {
   rollNumber: string;
-  email: string;
+  email?: string;
+  verification?: string;
   password: string;
 }): Promise<{
   success: boolean;
@@ -197,14 +198,18 @@ export async function activateStudentAccount(input: {
   username?: string;
 }> {
   const rollNumber = input.rollNumber?.trim();
-  const email = input.email?.trim().toLowerCase();
+  const verifyValue = (input.verification || input.email || '').trim().toLowerCase();
   const password = input.password;
 
   if (!rollNumber) {
     return { success: false, code: 'ERR_MANDATORY', message: 'Roll Number is required' };
   }
-  if (!email) {
-    return { success: false, code: 'ERR_MANDATORY', message: 'Registered Email is required for verification' };
+  if (!verifyValue) {
+    return {
+      success: false,
+      code: 'ERR_MANDATORY',
+      message: 'Please enter your Full Name or Registered Email for verification',
+    };
   }
   if (!password || password.trim().length < 6) {
     return {
@@ -243,11 +248,13 @@ export async function activateStudentAccount(input: {
     };
   }
 
-  if (resident.email.trim().toLowerCase() !== email) {
+  const matchesEmail = resident.email.trim().toLowerCase() === verifyValue;
+  const matchesName = resident.name.trim().toLowerCase() === verifyValue;
+  if (!matchesEmail && !matchesName) {
     return {
       success: false,
       code: 'ERR_INVALID',
-      message: 'Email address does not match the record registered for this Roll Number.',
+      message: 'Name or Email does not match the record registered for this Roll Number.',
     };
   }
 

@@ -41,6 +41,7 @@ interface CurrentUser {
 
 const ROUTE_TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard Overview',
+  '/dashboard/choose-block': 'Choose Hostel Block & Room',
   '/dashboard/residents': 'Resident Management',
   '/dashboard/structure': 'Hostel Structure',
   '/dashboard/availability': 'Bed Availability Grid',
@@ -190,6 +191,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       icon: LayoutDashboard,
       color: 'text-cyan-400',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
+    },
+    {
+      label: 'Choose Block & Room',
+      href: '/dashboard/choose-block',
+      icon: Building2,
+      color: 'text-emerald-400',
+      roles: ['RESIDENT'],
     },
     {
       label: 'Residents',
