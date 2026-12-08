@@ -35,7 +35,7 @@ export default function ResidentsPage() {
     gender: 'MALE',
     emergencyContact: '',
     eligibilityStatus: 'ELIGIBLE',
-    createUserAccount: true,
+    createUserAccount: false,
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -96,7 +96,7 @@ export default function ResidentsPage() {
           gender: 'MALE',
           emergencyContact: '',
           eligibilityStatus: 'ELIGIBLE',
-          createUserAccount: true,
+          createUserAccount: false,
         });
         loadResidents();
         setTimeout(() => setSuccessMessage(null), 4000);
@@ -295,13 +295,13 @@ export default function ResidentsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Student ID / Roll No *</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Roll Number / Student ID *</label>
                   <input
                     type="text"
                     required
                     value={registerForm.studentId}
                     onChange={(e) => setRegisterForm({ ...registerForm, studentId: e.target.value })}
-                    placeholder="e.g. R115"
+                    placeholder="e.g. 24CS001"
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-600 focus:outline-none"
                   />
                 </div>
@@ -402,6 +402,21 @@ export default function ResidentsPage() {
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-600 focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 space-y-2">
+                <p className="text-[11px] text-teal-800 leading-relaxed">
+                  <strong>Student Login Setup:</strong> Once registered, the student can open the Sign-In portal, verify their <strong>Roll Number &amp; Email</strong>, and create their own password. Their login username will be their <strong>Roll Number</strong>.
+                </p>
+                <label className="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={registerForm.createUserAccount}
+                    onChange={(e) => setRegisterForm({ ...registerForm, createUserAccount: e.target.checked })}
+                    className="rounded border-slate-300"
+                  />
+                  <span>Or pre-create login immediately with default password</span>
+                </label>
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-200">

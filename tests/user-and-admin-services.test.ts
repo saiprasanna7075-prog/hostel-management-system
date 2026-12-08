@@ -17,7 +17,7 @@ import { getResidents, getResidentById } from '../src/services/residentService';
 import { getHostelStructure, saveHostel } from '../src/services/structureService';
 import { getAllocations } from '../src/services/allocationService';
 import { getUserNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '../src/services/notificationService';
-import { changePassword } from '../src/services/authService';
+import { changePassword, activateStudentAccount } from '../src/services/authService';
 import { hashPassword } from '../src/lib/auth';
 
 describe('Admin User Management & Comprehensive Service Integration', () => {
@@ -237,5 +237,63 @@ describe('Admin User Management & Comprehensive Service Integration', () => {
     const ok = await changePassword(pwUser.id, 'Initial@123', 'StrongNew@456');
     expect(ok.success).toBe(true);
     expect(ok.code).toBe('SUCCESS');
+  });
+
+  it('activateStudentAccount: lets registered student create password with Roll Number as username', async () => {
+    const rollNo = `24CS${Date.now().toString().slice(-4)}`;
+    const email = `student.${rollNo.toLowerCase()}@college.edu`;
+
+    const resRecord = await prisma.resident.create({
+      data: {
+        studentId: rollNo,
+        name: 'Roll Test Student',
+        email,
+        phone: '9988776655',
+        department: 'CSE',
+        course: 'B.Tech',
+        eligibilityStatus: 'ELIGIBLE',
+        status: 'ACTIVE',
+      },
+    });
+
+    // Unregistered roll number rejected
+    const missingRes = await activateStudentAccount({
+      rollNumber: 'UNKNOWN-9999',
+      email,
+      password: 'MyPassword@1',
+    });
+    expect(missingRes.success).toBe(false);
+    expect(missingRes.code).toBe('ERR_NOT_FOUND');
+
+    // Wrong verification email rejected
+    const wrongEmailRes = await activateStudentAccount({
+      rollNumber: rollNo,
+      email: 'wrong@college.edu',
+      password: 'MyPassword@1',
+    });
+    expect(wrongEmailRes.success).toBe(false);
+    expect(wrongEmailRes.code).toBe('ERR_INVALID');
+
+    // Valid roll number + matching email creates user with username = Roll Number
+    const okRes = await activateStudentAccount({
+      rollNumber: rollNo.toLowerCase(), // verifies case-insensitive lookup preserves official rollNo
+      email,
+      password: 'MyPassword@1',
+    });
+    expect(okRes.success).toBe(true);
+    expect(okRes.username).toBe(rollNo);
+
+    // Duplicate activation rejected
+    const dupRes = await activateStudentAccount({
+      rollNumber: rollNo,
+      email,
+      password: 'AnotherPassword@1',
+    });
+    expect(dupRes.success).toBe(false);
+    expect(dupRes.code).toBe('ERR_ALREADY_ACTIVATED');
+
+    // Cleanup test resident/user
+    await prisma.user.deleteMany({ where: { residentId: resRecord.id } });
+    await prisma.resident.delete({ where: { id: resRecord.id } });
   });
 });

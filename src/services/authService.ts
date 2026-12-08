@@ -33,9 +33,15 @@ export async function login(username: string, password: string, ipAddress?: stri
     };
   }
 
-  // Lookup user
-  const user = await prisma.user.findUnique({
-    where: { username: username.trim() },
+  // Lookup user by username / Roll Number or email (case-insensitive)
+  const identifier = username.trim();
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { username: { equals: identifier, mode: 'insensitive' } },
+        { email: { equals: identifier, mode: 'insensitive' } },
+      ],
+    },
     include: { resident: true },
   });
 
@@ -154,5 +160,107 @@ export async function changePassword(
     success: true,
     code: 'SUCCESS',
     message: 'Your password has been updated securely',
+  };
+}
+
+/**
+ * First-time Student Account Activation using Roll Number added by Admin/Warden.
+ * Enforces that username MUST equal the student's Roll Number (studentId).
+ */
+export async function activateStudentAccount(input: {
+  rollNumber: string;
+  email: string;
+  password: string;
+}): Promise<{
+  success: boolean;
+  code: string;
+  message: string;
+  username?: string;
+}> {
+  const rollNumber = input.rollNumber?.trim();
+  const email = input.email?.trim().toLowerCase();
+  const password = input.password;
+
+  if (!rollNumber) {
+    return { success: false, code: 'ERR_MANDATORY', message: 'Roll Number is required' };
+  }
+  if (!email) {
+    return { success: false, code: 'ERR_MANDATORY', message: 'Registered Email is required for verification' };
+  }
+  if (!password || password.trim().length < 6) {
+    return {
+      success: false,
+      code: 'ERR_VALIDATION',
+      message: 'Password must be at least 6 characters long',
+    };
+  }
+
+  const resident = await prisma.resident.findFirst({
+    where: { studentId: { equals: rollNumber, mode: 'insensitive' } },
+    include: { user: true },
+  });
+
+  if (!resident) {
+    return {
+      success: false,
+      code: 'ERR_NOT_FOUND',
+      message: 'Roll Number not found in hostel registry. Please ask the Hostel Admin to add your details first.',
+    };
+  }
+
+  if (resident.status !== 'ACTIVE') {
+    return {
+      success: false,
+      code: 'ERR_INACTIVE',
+      message: 'This student record is currently inactive. Please contact the Administrator.',
+    };
+  }
+
+  if (resident.user) {
+    return {
+      success: false,
+      code: 'ERR_ALREADY_ACTIVATED',
+      message: `Password already created for Roll Number ${resident.studentId}. Please sign in.`,
+    };
+  }
+
+  if (resident.email.trim().toLowerCase() !== email) {
+    return {
+      success: false,
+      code: 'ERR_INVALID',
+      message: 'Email address does not match the record registered for this Roll Number.',
+    };
+  }
+
+  const passwordHash = await hashPassword(password.trim());
+  const username = resident.studentId.trim();
+
+  const createdUser = await prisma.user.create({
+    data: {
+      username,
+      passwordHash,
+      role: 'RESIDENT',
+      status: 'ACTIVE',
+      name: resident.name,
+      email: resident.email,
+      phone: resident.phone,
+      residentId: resident.id,
+    },
+  });
+
+  await auditLog({
+    userId: createdUser.id,
+    username: createdUser.username,
+    action: 'STUDENT_SELF_ACTIVATION',
+    entityType: 'User',
+    entityId: createdUser.id,
+    newValue: { rollNumber: resident.studentId, role: 'RESIDENT' },
+  });
+
+  return {
+    success: true,
+    code: 'SUCCESS',
+    message: `Account activated! Your login username is your Roll Number: ${createdUser.username}`,
+    username: createdUser.username,
   };
 }

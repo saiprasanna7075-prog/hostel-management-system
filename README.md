@@ -67,18 +67,12 @@
 
 ---
 
-## 🔑 Live Demonstration & Test Credentials
+## 🔑 Portal Access & Student Roll-Number Activation
 
-The database is pre-seeded with rich test records across all roles. The login screen also features **1-Click Quick-Fill buttons** for instant evaluation without typing:
+The production website starts **clean with zero sample student or room data** behind an interactive **3D Welcome Board** (`Good to Go`):
 
-| User Persona | Username / Login ID | Password | Email Address | Access Scope & Capabilities |
-| :--- | :--- | :--- | :--- | :--- |
-| **System Administrator** | `admin` | `Admin@123` | `admin@hostel.edu` | Full system oversight, bulk student credentials, warden accounts, structure configuration, reports, audit trail. |
-| **Hostel Warden (Chief)** | `warden1` | `Warden@123` | `warden1@hostel.edu` | Daily hostel operations: bed allocations, check-in/out, leave approvals, complaints, visitor logs. |
-| **Hostel Warden (Staff)** | `warden2` | `Warden@123` | `warden2@hostel.edu` | Floor inspections, room maintenance work orders, occupancy audits. |
-| **Resident Student 1** | `student1` | `Student@123` | `aarav.sharma@hostel.edu` | Rahul Sharma (R101). Allocated Ganga Block Room 101 Bed B-1. View room, fee balance, apply leave, log complaint. |
-| **Resident Student 2** | `student2` | `Student@123` | `priya.patel@hostel.edu` | Priya Patel (R102). Marked `INELIGIBLE` for negative allocation testing (WB-AL-02). |
-| **Resident Student 3** | `student3` | `Student@123` | `amit.kumar@hostel.edu` | Amit Kumar (R103). Partially paid fee record for balance recalculation testing. |
+1. **System Administrator (`admin`):** Signs in to configure Hostel Blocks, Floors, Rooms, Beds, create Warden accounts, and register real Students (with their **Roll Number** and Email).
+2. **Students (Self-Service Password Setup):** Once added by the Admin/Warden, students open the Sign-In portal, switch to **Create Password**, verify their **Roll Number & Registered Email**, and choose their own password. Their **Roll Number** automatically becomes their login username.
 
 > **🌐 Live 24/7 Production URL:** [https://hostel-management-system-eight-sigma.vercel.app/login](https://hostel-management-system-eight-sigma.vercel.app/login) *(Works on any laptop or phone worldwide, anytime)*  
 > **💻 Local URL:** [http://localhost:3000/login](http://localhost:3000/login)

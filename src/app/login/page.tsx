@@ -8,35 +8,72 @@ import {
   User,
   Eye,
   EyeOff,
-  ShieldCheck,
   AlertCircle,
   ArrowRight,
+  ArrowLeft,
   Sparkles,
-  Grid3X3,
-  FileBarChart,
   CheckCircle2,
-  Shield,
+  Mail,
+  KeyRound,
   GraduationCap,
+  ShieldCheck,
 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
+
+  // Stage 1: 3D Welcome Board -> Stage 2: Sign In / Student Password Setup
+  const [enteredPortal, setEnteredPortal] = useState(false);
+  const [activeTab, setActiveTab] = useState<'signin' | 'activate'>('signin');
+
+  // 3D Mouse Tilt State
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50 });
+
+  // Sign-In Form State
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<{ code?: string; message?: string } | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Student Activation Form State
+  const [rollNumber, setRollNumber] = useState('');
+  const [email, setEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showActivatePassword, setShowActivatePassword] = useState(false);
+  const [activating, setActivating] = useState(false);
+
+  // Feedback
+  const [error, setError] = useState<{ code?: string; message?: string } | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const handleBoardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    setTilt({
+      rotateX: (0.5 - y) * 14,
+      rotateY: (x - 0.5) * 14,
+      glowX: x * 100,
+      glowY: y * 100,
+    });
+  };
+
+  const resetBoardTilt = () => {
+    setTilt({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50 });
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccessMsg(null);
 
     if (!username.trim()) {
-      setError({ code: 'ERR_MANDATORY', message: 'Username is mandatory and cannot be empty' });
+      setError({ code: 'ERR_MANDATORY', message: 'Username / Roll Number is required' });
       return;
     }
     if (!password.trim()) {
-      setError({ code: 'ERR_MANDATORY', message: 'Password is mandatory and cannot be empty' });
+      setError({ code: 'ERR_MANDATORY', message: 'Password is required' });
       return;
     }
 
@@ -52,7 +89,7 @@ export default function LoginPage() {
       if (!res.ok || !data.success) {
         setError({
           code: data.code || 'ERR_INVALID',
-          message: data.message || 'Login failed. Please check your credentials.',
+          message: data.message || 'Sign in failed. Please check your credentials.',
         });
       } else {
         router.push('/dashboard');
@@ -65,238 +102,457 @@ export default function LoginPage() {
     }
   };
 
-  const handleQuickLogin = (u: string, p: string) => {
-    setUsername(u);
-    setPassword(p);
+  const handleActivateStudent = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError(null);
+    setSuccessMsg(null);
+
+    if (!rollNumber.trim()) {
+      setError({ code: 'ERR_MANDATORY', message: 'Roll Number is required' });
+      return;
+    }
+    if (!email.trim()) {
+      setError({ code: 'ERR_MANDATORY', message: 'Registered Email address is required' });
+      return;
+    }
+    if (newPassword.length < 6) {
+      setError({ code: 'ERR_VALIDATION', message: 'Password must be at least 6 characters long' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError({ code: 'ERR_VALIDATION', message: 'Password and confirmation do not match' });
+      return;
+    }
+
+    setActivating(true);
+    try {
+      const res = await fetch('/api/auth/activate-student', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rollNumber: rollNumber.trim(),
+          email: email.trim(),
+          password: newPassword,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError({
+          code: data.code || 'ERR_ACTIVATION',
+          message: data.message || 'Could not create student password.',
+        });
+      } else {
+        const assignedUsername = data.username || rollNumber.trim();
+        setSuccessMsg(
+          `Password created! Sign in now with Username (Roll Number): ${assignedUsername}`
+        );
+        setUsername(assignedUsername);
+        setPassword('');
+        setRollNumber('');
+        setEmail('');
+        setNewPassword('');
+        setConfirmPassword('');
+        setActiveTab('signin');
+      }
+    } catch {
+      setError({ message: 'Network error connecting to the server' });
+    } finally {
+      setActivating(false);
+    }
   };
 
   return (
     <div className="relative min-h-screen bg-[#050811] text-slate-100 flex items-center justify-center p-4 overflow-hidden">
-      {/* Ambient Colorful Dark Mesh Glows */}
+      {/* Ambient Colorful Dark Mesh Backdrop */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-36 -left-36 w-[500px] h-[500px] rounded-full bg-cyan-500/20 blur-[120px] animate-pulse-slow" />
-        <div className="absolute -bottom-36 -right-36 w-[520px] h-[520px] rounded-full bg-violet-600/20 blur-[120px] animate-pulse-slow" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full bg-emerald-500/10 blur-[120px]" />
+        <div className="absolute -top-40 -left-40 w-[540px] h-[540px] rounded-full bg-cyan-500/20 blur-[130px] animate-pulse-slow" />
+        <div className="absolute -bottom-40 -right-40 w-[540px] h-[540px] rounded-full bg-violet-600/20 blur-[130px] animate-pulse-slow" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[460px] h-[460px] rounded-full bg-emerald-500/10 blur-[140px]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        {/* Left Feature Showcase Panel */}
-        <div className="hidden lg:flex lg:col-span-6 flex-col justify-between p-8 rounded-2xl bg-slate-900/50 backdrop-blur-xl border border-slate-800/80 shadow-2xl space-y-8">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-semibold mb-5">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Enterprise Campus Edition &bull; SRS v1.1</span>
+      {/* ===================================================================== */}
+      {/* STAGE 1: INTERACTIVE 3D WELCOME BOARD                                 */}
+      {/* ===================================================================== */}
+      {!enteredPortal ? (
+        <div
+          className="relative z-10 w-full max-w-2xl"
+          style={{ perspective: '1200px' }}
+          onMouseMove={handleBoardMouseMove}
+          onMouseLeave={resetBoardTilt}
+        >
+          <div
+            className="relative rounded-3xl bg-gradient-to-br from-[#0c1428]/95 via-[#0a1020]/95 to-[#140e2b]/95 backdrop-blur-2xl border border-cyan-400/30 shadow-[0_30px_90px_-20px_rgba(6,182,212,0.35),0_0_50px_-15px_rgba(139,92,246,0.3)] p-8 sm:p-12 text-center transition-transform duration-200 ease-out"
+            style={{
+              transform: `rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)`,
+              transformStyle: 'preserve-3d',
+            }}
+          >
+            {/* Dynamic 3D Specular Light Sheen */}
+            <div
+              className="pointer-events-none absolute inset-0 rounded-3xl opacity-50 transition-opacity duration-300"
+              style={{
+                background: `radial-gradient(circle at ${tilt.glowX}% ${tilt.glowY}%, rgba(56, 189, 248, 0.16), transparent 60%)`,
+              }}
+            />
+
+            {/* Top Glowing 3D Gradient Edge */}
+            <div className="absolute inset-x-10 top-0 h-1 rounded-b-full bg-gradient-to-r from-cyan-400 via-violet-500 to-emerald-400" />
+
+            {/* Floating 3D Emblem */}
+            <div
+              className="relative mx-auto mb-7 w-20 h-20 rounded-2xl bg-gradient-to-br from-cyan-500 via-teal-500 to-indigo-600 p-[2px] shadow-[0_20px_40px_-10px_rgba(6,182,212,0.55)]"
+              style={{ transform: 'translateZ(48px)' }}
+            >
+              <div className="w-full h-full rounded-[14px] bg-[#070d1d] flex items-center justify-center">
+                <Building2 className="w-10 h-10 text-cyan-300 drop-shadow-[0_0_12px_rgba(34,211,238,0.7)]" />
+              </div>
             </div>
 
-            <div className="flex items-center gap-3.5 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 via-teal-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25">
-                <Building2 className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-white">
-                  Hostel <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-violet-400">MS Pro</span>
-                </h1>
-                <p className="text-xs text-slate-400">Dormitory & Resident Command Center</p>
-              </div>
+            {/* Welcome Pill */}
+            <div
+              className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 text-xs font-semibold mb-4"
+              style={{ transform: 'translateZ(32px)' }}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+              <span>Hostel &amp; Dormitory Portal</span>
             </div>
 
-            <p className="text-sm text-slate-300 leading-relaxed">
-              Manage campus housing, concurrency-locked bed allocations, fee collections, leave approvals, and governance audits from a unified dark command center.
+            {/* 3D Main Title */}
+            <h1
+              className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight"
+              style={{ transform: 'translateZ(40px)' }}
+            >
+              Welcome to{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-teal-300 to-violet-400">
+                Hostel MS Pro
+              </span>
+            </h1>
+
+            <p
+              className="mt-4 text-sm sm:text-base text-slate-300 max-w-lg mx-auto leading-relaxed"
+              style={{ transform: 'translateZ(26px)' }}
+            >
+              A clean, centralized dormitory workspace for room allocation, resident records, fee receipts, and student services.
             </p>
-          </div>
 
-          {/* Colorful Capabilities Grid */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-500/15 to-teal-500/5 border border-emerald-500/30">
-              <Grid3X3 className="w-5 h-5 text-emerald-400 mb-2" />
-              <p className="text-xs font-bold text-white">Visual Bed Matrix</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">4-color live occupancy map across wings</p>
+            {/* Clean Capability Chips */}
+            <div
+              className="mt-7 flex flex-wrap items-center justify-center gap-2.5 text-xs"
+              style={{ transform: 'translateZ(24px)' }}
+            >
+              <span className="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
+                Roll-Number Student Sign-In
+              </span>
+              <span className="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
+                Live Bed Availability
+              </span>
+              <span className="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
+                Fees, Leaves &amp; Grievances
+              </span>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-gradient-to-br from-cyan-500/15 to-blue-500/5 border border-cyan-500/30">
-              <CheckCircle2 className="w-5 h-5 text-cyan-400 mb-2" />
-              <p className="text-xs font-bold text-white">Race-Lock Engine</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Zero double-booking via DB unique lock</p>
+            {/* Prominent "Good to Go" CTA Button */}
+            <div className="mt-9" style={{ transform: 'translateZ(52px)' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setEnteredPortal(true);
+                  setError(null);
+                }}
+                className="group inline-flex items-center gap-3 px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold text-base shadow-[0_14px_35px_-8px_rgba(6,182,212,0.65)] hover:shadow-[0_18px_45px_-6px_rgba(6,182,212,0.85)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200"
+              >
+                <span>Good to Go</span>
+                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </button>
             </div>
-
-            <div className="p-3.5 rounded-xl bg-gradient-to-br from-violet-500/15 to-fuchsia-500/5 border border-violet-500/30">
-              <Shield className="w-5 h-5 text-violet-400 mb-2" />
-              <p className="text-xs font-bold text-white">3-Role RBAC Guard</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Strict Admin, Warden & Student portals</p>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-gradient-to-br from-amber-500/15 to-orange-500/5 border border-amber-500/30">
-              <FileBarChart className="w-5 h-5 text-amber-400 mb-2" />
-              <p className="text-xs font-bold text-white">10 Executive Reports</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Instant analytics & CSV data exports</p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-4 border-t border-slate-800/80 text-[11px] text-slate-400">
-            <span>Normalized 3NF SQLite + Prisma</span>
-            <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              System Online
-            </span>
           </div>
         </div>
-
-        {/* Right Glassmorphic Login Form Card */}
-        <div className="lg:col-span-6 w-full max-w-md mx-auto">
-          <div className="rounded-2xl bg-[#0b1121]/90 backdrop-blur-2xl border border-slate-800 shadow-[0_20px_60px_-15px_rgba(6,182,212,0.22)] overflow-hidden">
-            {/* Vibrant Gradient Top Accent Bar */}
+      ) : (
+        /* =================================================================== */
+        /* STAGE 2: CLEAN SIGN-IN & STUDENT ROLL NUMBER PASSWORD SETUP PORTAL  */
+        /* =================================================================== */
+        <div className="relative z-10 w-full max-w-md mx-auto">
+          <div className="rounded-2xl bg-[#0b1121]/95 backdrop-blur-2xl border border-slate-800 shadow-[0_24px_70px_-15px_rgba(6,182,212,0.28)] overflow-hidden">
+            {/* Vibrant Top Gradient Strip */}
             <div className="h-1.5 w-full bg-gradient-to-r from-cyan-400 via-violet-500 to-emerald-400" />
 
-            {/* Mobile/Compact Header */}
-            <div className="px-8 pt-7 pb-5 border-b border-slate-800/80 text-center">
-              <div className="lg:hidden inline-flex items-center justify-center w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-500 to-indigo-600 mb-3 shadow-lg shadow-cyan-500/25">
-                <Building2 className="w-6 h-6 text-white" />
+            {/* Clean Header with Back to Welcome Board */}
+            <div className="px-7 pt-5 pb-4 border-b border-slate-800/80">
+              <div className="flex items-center justify-between mb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEnteredPortal(false);
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 hover:text-cyan-300 transition"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Welcome Board</span>
+                </button>
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-cyan-300">
+                  <Building2 className="w-3.5 h-3.5" />
+                  <span>Hostel MS Pro</span>
+                </div>
               </div>
-              <h2 className="text-xl font-bold tracking-tight text-white">Sign In to Portal</h2>
-              <p className="text-slate-400 text-xs mt-1">
-                Enter your assigned username, Student ID, or email
-              </p>
+
+              {/* Clean 2-Tab Switcher */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('signin');
+                    setError(null);
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                    activeTab === 'signin'
+                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('activate');
+                    setError(null);
+                    setSuccessMsg(null);
+                  }}
+                  className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+                    activeTab === 'activate'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  <span>Create Password</span>
+                </button>
+              </div>
             </div>
 
-            <div className="p-8 pt-6">
+            <div className="p-7 pt-5">
+              {successMsg && (
+                <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-xs flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-0.5 text-emerald-400" />
+                  <span>{successMsg}</span>
+                </div>
+              )}
+
               {error && (
-                <div className="mb-5 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2.5">
+                <div className="mb-4 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-rose-400" />
                   <div>
                     <span className="font-bold block text-rose-300">
-                      {error.code ? `[${error.code}]` : 'Authentication Error'}
+                      {error.code ? `[${error.code}]` : 'Notice'}
                     </span>
                     <span className="mt-0.5 block">{error.message}</span>
                   </div>
                 </div>
               )}
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Username / Student ID / Email
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
-                      <User className="w-4 h-4" />
+              {activeTab === 'signin' ? (
+                <form onSubmit={handleSignIn} className="space-y-4">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                      Roll Number / Username
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
+                        <User className="w-4 h-4" />
+                      </div>
+                      <input
+                        type="text"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        placeholder="Enter Roll Number or Staff Username"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400 transition"
+                        disabled={loading}
+                      />
                     </div>
-                    <input
-                      type="text"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="e.g. admin, warden1, student1"
-                      className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400 transition"
-                      disabled={loading}
-                    />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-violet-400">
-                      <Lock className="w-4 h-4" />
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                      Password
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-violet-400">
+                        <Lock className="w-4 h-4" />
+                      </div>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full pl-10 pr-10 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-400 transition"
+                        disabled={loading}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-cyan-300 transition"
+                        tabIndex={-1}
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      className="w-full pl-10 pr-10 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-400 transition"
-                      disabled={loading}
-                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <span>Signing In...</span>
+                    ) : (
+                      <>
+                        <span>Sign In to Dashboard</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+
+                  <div className="pt-3 border-t border-slate-800/80 text-center">
                     <button
                       type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-cyan-300 transition"
-                      tabIndex={-1}
+                      onClick={() => {
+                        setActiveTab('activate');
+                        setError(null);
+                      }}
+                      className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold transition"
                     >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      First-time student? Create your password using Roll Number &rarr;
                     </button>
                   </div>
-                </div>
+                </form>
+              ) : (
+                <form onSubmit={handleActivateStudent} className="space-y-3.5">
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 leading-relaxed">
+                    Enter your <strong>Roll Number</strong> and <strong>Registered Email</strong> added by the Hostel Admin to create your password. Your login username will automatically be your Roll Number.
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition disabled:opacity-50"
-                >
-                  {loading ? (
-                    <span>Authenticating...</span>
-                  ) : (
-                    <>
-                      <span>Sign In to Dashboard</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {/* Vibrant 1-Click Demo Credentials */}
-              <div className="mt-6 pt-5 border-t border-slate-800/80">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300 uppercase tracking-wider mb-3">
-                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>1-Click Evaluation Role Switcher</span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => handleQuickLogin('admin', 'Admin@123')}
-                    className="group p-2.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 hover:border-violet-400 text-left transition"
-                  >
+                  <div>
                     <div className="flex items-center justify-between mb-1">
-                      <Shield className="w-3.5 h-3.5 text-violet-400" />
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-violet-500/30 text-violet-200">
-                        SYS
-                      </span>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                        Roll Number *
+                      </label>
+                      {rollNumber.trim() && (
+                        <span className="text-[10px] font-mono text-emerald-300">
+                          Username: {rollNumber.trim()}
+                        </span>
+                      )}
                     </div>
-                    <span className="block text-xs font-bold text-white">Admin</span>
-                    <span className="block text-[10px] font-mono text-violet-300 mt-0.5">admin</span>
-                  </button>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-400">
+                        <GraduationCap className="w-4 h-4" />
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        value={rollNumber}
+                        onChange={(e) => setRollNumber(e.target.value)}
+                        placeholder="e.g. 24CS001"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-400 transition"
+                        disabled={activating}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                      Registered Email *
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
+                        <Mail className="w-4 h-4" />
+                      </div>
+                      <input
+                        type="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="Email registered with hostel admin"
+                        className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400 transition"
+                        disabled={activating}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                        Create Password *
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-violet-400">
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </div>
+                        <input
+                          type={showActivatePassword ? 'text' : 'password'}
+                          required
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Min 6 chars"
+                          className="w-full pl-9 pr-8 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition"
+                          disabled={activating}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowActivatePassword(!showActivatePassword)}
+                          className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-cyan-300"
+                          tabIndex={-1}
+                        >
+                          {showActivatePassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1">
+                        Confirm Password *
+                      </label>
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-violet-400">
+                          <Lock className="w-3.5 h-3.5" />
+                        </div>
+                        <input
+                          type={showActivatePassword ? 'text' : 'password'}
+                          required
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter password"
+                          className="w-full pl-9 pr-3 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition"
+                          disabled={activating}
+                        />
+                      </div>
+                    </div>
+                  </div>
 
                   <button
-                    type="button"
-                    onClick={() => handleQuickLogin('warden1', 'Warden@123')}
-                    className="group p-2.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/35 hover:border-teal-400 text-left transition"
+                    type="submit"
+                    disabled={activating}
+                    className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition disabled:opacity-50"
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <Building2 className="w-3.5 h-3.5 text-teal-400" />
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-teal-500/30 text-teal-200">
-                        STAFF
-                      </span>
-                    </div>
-                    <span className="block text-xs font-bold text-white">Warden</span>
-                    <span className="block text-[10px] font-mono text-teal-300 mt-0.5">warden1</span>
+                    {activating ? (
+                      <span>Activating Account...</span>
+                    ) : (
+                      <>
+                        <span>Create Password &amp; Activate</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </>
+                    )}
                   </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleQuickLogin('student1', 'Student@123')}
-                    className="group p-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 hover:border-cyan-400 text-left transition"
-                  >
-                    <div className="flex items-center justify-between mb-1">
-                      <GraduationCap className="w-3.5 h-3.5 text-cyan-400" />
-                      <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-cyan-500/30 text-cyan-200">
-                        USER
-                      </span>
-                    </div>
-                    <span className="block text-xs font-bold text-white">Resident</span>
-                    <span className="block text-[10px] font-mono text-cyan-300 mt-0.5">student1</span>
-                  </button>
-                </div>
-
-                <p className="text-[11px] text-slate-500 mt-2.5 text-center">
-                  Click any role card to fill credentials, then click Sign In.
-                </p>
-              </div>
+                </form>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
