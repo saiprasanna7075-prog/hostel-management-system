@@ -5,15 +5,22 @@ import { COOKIE_NAME } from '@/lib/auth';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { username, password } = body;
+    const { username, password, expectedRole } = body;
     const ip = req.headers.get('x-forwarded-for') || req.ip || undefined;
 
-    const result = await login(username, password, ip);
+    const result = await login(username, password, ip, expectedRole);
 
     if (!result.success) {
       return NextResponse.json(
         { success: false, code: result.code, message: result.message },
-        { status: result.code === 'ERR_INACTIVE' ? 403 : result.code === 'ERR_MANDATORY' ? 400 : 401 }
+        {
+          status:
+            result.code === 'ERR_INACTIVE' || result.code === 'ERR_ROLE_MISMATCH'
+              ? 403
+              : result.code === 'ERR_MANDATORY'
+              ? 400
+              : 401,
+        }
       );
     }
 

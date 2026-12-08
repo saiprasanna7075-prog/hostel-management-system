@@ -8,6 +8,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Unauthenticated' }, { status: 401 });
   }
 
+  if (session.role !== 'ADMIN' && session.role !== 'WARDEN') {
+    return NextResponse.json(
+      { success: false, code: 'DENIED', message: 'Unauthorized: Only Admin and Warden can view hostel bed availability' },
+      { status: 403 }
+    );
+  }
+
   const { searchParams } = new URL(req.url);
   const hostelId = searchParams.get('hostelId') || undefined;
   const blockId = searchParams.get('blockId') || undefined;
@@ -16,27 +23,5 @@ export async function GET(req: NextRequest) {
   const status = (searchParams.get('status') as ComputedBedStatus) || undefined;
 
   const beds = await getAvailability({ hostelId, blockId, floorId, roomId, status });
-
-  // If caller is resident, hide other residents' personal info
-  if (session.role === 'RESIDENT') {
-    const masked = beds.map((b) => {
-      if (b.currentAllocation && b.currentAllocation.residentId !== session.residentId) {
-        return {
-          ...b,
-          currentAllocation: {
-            id: b.currentAllocation.id,
-            residentId: 'MASKED',
-            residentName: 'Occupied',
-            studentId: 'MASKED',
-            checkInDate: null,
-            allocationDate: b.currentAllocation.allocationDate,
-          },
-        };
-      }
-      return b;
-    });
-    return NextResponse.json({ success: true, beds: masked });
-  }
-
   return NextResponse.json({ success: true, beds });
 }

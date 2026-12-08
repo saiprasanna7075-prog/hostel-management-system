@@ -4,7 +4,7 @@ import { auditLog } from './auditService';
 
 export interface LoginResult {
   success: boolean;
-  code: 'SUCCESS' | 'ERR_MANDATORY' | 'ERR_INVALID' | 'ERR_INACTIVE';
+  code: 'SUCCESS' | 'ERR_MANDATORY' | 'ERR_INVALID' | 'ERR_INACTIVE' | 'ERR_ROLE_MISMATCH';
   message: string;
   role?: string;
   user?: UserSession;
@@ -14,7 +14,12 @@ export interface LoginResult {
 /**
  * Core Login Unit conforming to SRS FR-01, FR-02 and WB-LG-01..06
  */
-export async function login(username: string, password: string, ipAddress?: string): Promise<LoginResult> {
+export async function login(
+  username: string,
+  password: string,
+  ipAddress?: string,
+  expectedRole?: 'ADMIN' | 'WARDEN' | 'RESIDENT'
+): Promise<LoginResult> {
   // Decision 1: username empty? (WB-LG-01)
   if (!username || username.trim() === '') {
     return {
@@ -70,6 +75,20 @@ export async function login(username: string, password: string, ipAddress?: stri
       success: false,
       code: 'ERR_INACTIVE',
       message: 'Your account is deactivated. Please contact the hostel administrator.',
+    };
+  }
+
+  // Optional Portal Role Guard (ADMIN vs WARDEN vs STUDENT selector)
+  if (expectedRole && user.role !== expectedRole) {
+    const labelMap: Record<string, string> = {
+      ADMIN: 'ADMIN',
+      WARDEN: 'WARDEN',
+      RESIDENT: 'STUDENT',
+    };
+    return {
+      success: false,
+      code: 'ERR_ROLE_MISMATCH',
+      message: `This account belongs to ${labelMap[user.role] || user.role}. Please select the ${labelMap[user.role] || user.role} option above to sign in.`,
     };
   }
 

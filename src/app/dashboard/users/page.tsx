@@ -25,6 +25,7 @@ import { formatDate } from '@/lib/utils';
 export default function UsersPage() {
   const [users, setUsers] = useState<any[]>([]);
   const [unprovisioned, setUnprovisioned] = useState<any[]>([]);
+  const [currentUserRole, setCurrentUserRole] = useState<string>('ADMIN');
   const [loading, setLoading] = useState(true);
 
   // Filters
@@ -58,9 +59,11 @@ export default function UsersPage() {
 
   const loadData = () => {
     setLoading(true);
-    fetch('/api/users')
-      .then((res) => res.json())
-      .then((data) => {
+    Promise.all([fetch('/api/auth/me').then((r) => r.json()), fetch('/api/users').then((r) => r.json())])
+      .then(([meData, data]) => {
+        if (meData.success && meData.user) {
+          setCurrentUserRole(meData.user.role);
+        }
         if (data.success) {
           setUsers(data.users || []);
           setUnprovisioned(data.unprovisionedResidents || []);
@@ -286,28 +289,32 @@ export default function UsersPage() {
             <span>Export Student Credentials</span>
           </button>
 
-          {/* Bulk Provision */}
-          <button
-            onClick={() => setShowBulkModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg shadow-2xs transition"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Bulk Provision Students</span>
-            {unprovisionedCount > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 bg-white text-teal-800 text-[10px] font-bold rounded-full">
-                {unprovisionedCount} pending
-              </span>
-            )}
-          </button>
+          {/* Bulk Provision (Admin only) */}
+          {currentUserRole === 'ADMIN' && (
+            <>
+              <button
+                onClick={() => setShowBulkModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg shadow-2xs transition"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Bulk Provision Students</span>
+                {unprovisionedCount > 0 && (
+                  <span className="ml-1 px-1.5 py-0.2 bg-white text-teal-800 text-[10px] font-bold rounded-full">
+                    {unprovisionedCount} pending
+                  </span>
+                )}
+              </button>
 
-          {/* Create User Button */}
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-2xs transition"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span>Issue New Credentials</span>
-          </button>
+              {/* Create User Button */}
+              <button
+                onClick={() => setShowCreateModal(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-2xs transition"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Issue New Credentials</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -529,43 +536,47 @@ export default function UsersPage() {
 
                       {/* Action Buttons */}
                       <td className="py-3 px-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {/* Reset Password Button */}
-                          <button
-                            onClick={() => {
-                              setSelectedUserForReset(u);
-                              setResetPasswordValue(u.role === 'RESIDENT' ? 'Student@123' : 'Pass@2026');
-                              setShowResetModal(true);
-                            }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition"
-                            title="Reset password for this account"
-                          >
-                            <KeyRound className="w-3 h-3 text-slate-500" />
-                            <span>Reset Password</span>
-                          </button>
+                        {currentUserRole === 'ADMIN' ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            {/* Reset Password Button */}
+                            <button
+                              onClick={() => {
+                                setSelectedUserForReset(u);
+                                setResetPasswordValue(u.role === 'RESIDENT' ? 'Student@123' : 'Pass@2026');
+                                setShowResetModal(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition"
+                              title="Reset password for this account"
+                            >
+                              <KeyRound className="w-3 h-3 text-slate-500" />
+                              <span>Reset Password</span>
+                            </button>
 
-                          {/* Toggle Active / Inactive */}
-                          <button
-                            onClick={() => handleToggleStatus(u.id, u.status, u.username)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded transition ${
-                              isActive
-                                ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
-                                : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
-                            }`}
-                          >
-                            {isActive ? (
-                              <>
-                                <UserX className="w-3 h-3" />
-                                <span>Deactivate</span>
-                              </>
-                            ) : (
-                              <>
-                                <UserCheck className="w-3 h-3" />
-                                <span>Activate</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
+                            {/* Toggle Active / Inactive */}
+                            <button
+                              onClick={() => handleToggleStatus(u.id, u.status, u.username)}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded transition ${
+                                isActive
+                                  ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200'
+                                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                              }`}
+                            >
+                              {isActive ? (
+                                <>
+                                  <UserX className="w-3 h-3" />
+                                  <span>Deactivate</span>
+                                </>
+                              ) : (
+                                <>
+                                  <UserCheck className="w-3 h-3" />
+                                  <span>Activate</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 italic">View Only (Admin Controls)</span>
+                        )}
                       </td>
                     </tr>
                   );

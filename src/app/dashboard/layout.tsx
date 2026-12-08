@@ -210,7 +210,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       href: '/dashboard/availability',
       icon: Grid3X3,
       color: 'text-emerald-400',
-      roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
+      roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Bed Allocations',
@@ -259,7 +259,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       href: '/dashboard/search',
       icon: Search,
       color: 'text-cyan-300',
-      roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
+      roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Reports & Analytics',
@@ -280,7 +280,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       href: '/dashboard/users',
       icon: Shield,
       color: 'text-pink-400',
-      roles: ['ADMIN'],
+      roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Settings',
@@ -292,6 +292,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   ];
 
   const allowedNavItems = navItems.filter((item) => item.roles.includes(user.role));
+  const isStaff = user.role === 'ADMIN' || user.role === 'WARDEN';
+  const isRouteAllowed =
+    isStaff ||
+    allowedNavItems.some((item) =>
+      item.href === '/dashboard'
+        ? pathname === '/dashboard'
+        : pathname === item.href || pathname.startsWith(item.href + '/')
+    );
 
   // Page Title & Breadcrumb
   const currentTitle =
@@ -446,35 +454,37 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <p className="text-sm font-bold text-slate-900 truncate">{currentTitle}</p>
           </div>
 
-          {/* Center: Global Search + Command Palette Trigger */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <form onSubmit={handleSearchSubmit} className="relative hidden lg:block w-56 xl:w-72">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-cyan-500" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search residents, rooms, beds..."
-                className="w-full pl-9 pr-14 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 transition"
-              />
+          {/* Center: Global Search + Command Palette Trigger (Admin & Warden Only) */}
+          {isStaff && (
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <form onSubmit={handleSearchSubmit} className="relative hidden lg:block w-56 xl:w-72">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-cyan-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search residents, rooms, beds..."
+                  className="w-full pl-9 pr-14 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-500 transition"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCommandPalette(true)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded border border-slate-300 dark:border-slate-700 hover:text-cyan-400 flex items-center gap-0.5"
+                  title="Open Quick Command Launcher (Ctrl+K)"
+                >
+                  <Command className="w-2.5 h-2.5" />K
+                </button>
+              </form>
               <button
                 type="button"
                 onClick={() => setShowCommandPalette(true)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded border border-slate-300 dark:border-slate-700 hover:text-cyan-400 flex items-center gap-0.5"
-                title="Open Quick Command Launcher (Ctrl+K)"
+                className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-cyan-500 transition"
+                title="Quick Search & Command Palette (Ctrl+K)"
               >
-                <Command className="w-2.5 h-2.5" />K
+                <Search className="w-4 h-4" />
               </button>
-            </form>
-            <button
-              type="button"
-              onClick={() => setShowCommandPalette(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-cyan-500 transition"
-              title="Quick Search & Command Palette (Ctrl+K)"
-            >
-              <Search className="w-4 h-4" />
-            </button>
-          </div>
+            </div>
+          )}
 
           {/* Right Action Icons & Profile Menu */}
           <div className="flex items-center gap-2.5 flex-shrink-0">
@@ -603,7 +613,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </header>
 
         {/* Main Content Body */}
-        <main className="flex-1 p-4 md:p-7 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 md:p-7 max-w-7xl w-full mx-auto">
+          {isRouteAllowed ? (
+            children
+          ) : (
+            <div className="max-w-md mx-auto mt-16 p-8 rounded-2xl bg-white border border-rose-300 text-center space-y-4 shadow-lg">
+              <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <Shield className="w-6 h-6" />
+              </div>
+              <h2 className="text-lg font-bold text-slate-900">Staff Access Only</h2>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                This module is restricted exclusively to <strong>Hostel Administrators</strong> and <strong>Wardens</strong>. Students only have access to their personal portal.
+              </p>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-xl"
+              >
+                <span>Return to My Dashboard</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          )}
+        </main>
       </div>
 
       {/* Quick Command Palette Modal (Ctrl+K) */}
@@ -624,7 +655,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 value={commandQuery}
                 onChange={(e) => setCommandQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && commandQuery.trim() && filteredCommands.length === 0) {
+                  if (isStaff && e.key === 'Enter' && commandQuery.trim() && filteredCommands.length === 0) {
                     setShowCommandPalette(false);
                     router.push(`/dashboard/search?q=${encodeURIComponent(commandQuery.trim())}`);
                   } else if (e.key === 'Enter' && filteredCommands.length > 0) {
@@ -662,7 +693,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   </button>
                 );
               })}
-              {commandQuery.trim() && (
+              {isStaff && commandQuery.trim() && (
                 <button
                   onClick={() => {
                     setShowCommandPalette(false);

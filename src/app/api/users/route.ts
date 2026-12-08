@@ -15,9 +15,9 @@ export async function GET() {
     return NextResponse.json({ success: false, message: 'Unauthenticated' }, { status: 401 });
   }
 
-  if (session.role !== 'ADMIN') {
+  if (session.role !== 'ADMIN' && session.role !== 'WARDEN') {
     return NextResponse.json(
-      { success: false, code: 'DENIED', message: 'Unauthorized: Administrator access required' },
+      { success: false, code: 'DENIED', message: 'Unauthorized: Staff access required' },
       { status: 403 }
     );
   }

@@ -16,15 +16,18 @@ import {
   Mail,
   KeyRound,
   GraduationCap,
-  ShieldCheck,
+  Shield,
 } from 'lucide-react';
+
+type SelectedPortalRole = 'ADMIN' | 'WARDEN' | 'RESIDENT';
 
 export default function LoginPage() {
   const router = useRouter();
 
-  // Stage 1: 3D Welcome Board -> Stage 2: Sign In / Student Password Setup
+  // Stage 1: 3D Welcome Board -> Stage 2: 3-Role Portal (ADMIN / WARDEN / STUDENT)
   const [enteredPortal, setEnteredPortal] = useState(false);
-  const [activeTab, setActiveTab] = useState<'signin' | 'activate'>('signin');
+  const [selectedRole, setSelectedRole] = useState<SelectedPortalRole>('RESIDENT');
+  const [studentMode, setStudentMode] = useState<'signin' | 'activate'>('signin');
 
   // 3D Mouse Tilt State
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50 });
@@ -63,13 +66,25 @@ export default function LoginPage() {
     setTilt({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50 });
   };
 
+  const handleRoleSwitch = (role: SelectedPortalRole) => {
+    setSelectedRole(role);
+    setError(null);
+    setSuccessMsg(null);
+    if (role !== 'RESIDENT') {
+      setStudentMode('signin');
+    }
+  };
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSuccessMsg(null);
 
     if (!username.trim()) {
-      setError({ code: 'ERR_MANDATORY', message: 'Username / Roll Number is required' });
+      setError({
+        code: 'ERR_MANDATORY',
+        message: selectedRole === 'RESIDENT' ? 'Roll Number is required' : 'Username is required',
+      });
       return;
     }
     if (!password.trim()) {
@@ -82,7 +97,11 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({
+          username,
+          password,
+          expectedRole: selectedRole,
+        }),
       });
 
       const data = await res.json();
@@ -145,7 +164,7 @@ export default function LoginPage() {
       } else {
         const assignedUsername = data.username || rollNumber.trim();
         setSuccessMsg(
-          `Password created! Sign in now with Username (Roll Number): ${assignedUsername}`
+          `Password created! Sign in now with Roll Number (Username): ${assignedUsername}`
         );
         setUsername(assignedUsername);
         setPassword('');
@@ -153,7 +172,7 @@ export default function LoginPage() {
         setEmail('');
         setNewPassword('');
         setConfirmPassword('');
-        setActiveTab('signin');
+        setStudentMode('signin');
       }
     } catch {
       setError({ message: 'Network error connecting to the server' });
@@ -161,6 +180,33 @@ export default function LoginPage() {
       setActivating(false);
     }
   };
+
+  const roleButtonMeta = [
+    {
+      id: 'ADMIN' as SelectedPortalRole,
+      label: 'ADMIN',
+      sub: 'Full Control',
+      icon: Shield,
+      activeClass: 'bg-gradient-to-br from-violet-600/35 to-purple-700/25 border-violet-400 text-white shadow-[0_0_20px_-6px_rgba(139,92,246,0.7)]',
+      iconColor: 'text-violet-400',
+    },
+    {
+      id: 'WARDEN' as SelectedPortalRole,
+      label: 'WARDEN',
+      sub: 'Staff Operations',
+      icon: Building2,
+      activeClass: 'bg-gradient-to-br from-teal-500/35 to-emerald-600/25 border-teal-400 text-white shadow-[0_0_20px_-6px_rgba(20,184,166,0.7)]',
+      iconColor: 'text-teal-400',
+    },
+    {
+      id: 'RESIDENT' as SelectedPortalRole,
+      label: 'STUDENT',
+      sub: 'Roll No. Portal',
+      icon: GraduationCap,
+      activeClass: 'bg-gradient-to-br from-cyan-500/35 to-blue-600/25 border-cyan-400 text-white shadow-[0_0_20px_-6px_rgba(6,182,212,0.7)]',
+      iconColor: 'text-cyan-400',
+    },
+  ];
 
   return (
     <div className="relative min-h-screen bg-[#050811] text-slate-100 flex items-center justify-center p-4 overflow-hidden">
@@ -233,22 +279,22 @@ export default function LoginPage() {
               className="mt-4 text-sm sm:text-base text-slate-300 max-w-lg mx-auto leading-relaxed"
               style={{ transform: 'translateZ(26px)' }}
             >
-              A clean, centralized dormitory workspace for room allocation, resident records, fee receipts, and student services.
+              Role-isolated dormitory platform for <strong>Admin</strong>, <strong>Warden</strong>, and <strong>Student</strong> access.
             </p>
 
-            {/* Clean Capability Chips */}
+            {/* 3 Role Option Preview Chips */}
             <div
               className="mt-7 flex flex-wrap items-center justify-center gap-2.5 text-xs"
               style={{ transform: 'translateZ(24px)' }}
             >
-              <span className="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
-                Roll-Number Student Sign-In
+              <span className="px-3.5 py-1.5 rounded-xl bg-violet-500/15 border border-violet-500/35 text-violet-200 font-semibold">
+                ADMIN Portal
               </span>
-              <span className="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
-                Live Bed Availability
+              <span className="px-3.5 py-1.5 rounded-xl bg-teal-500/15 border border-teal-500/35 text-teal-200 font-semibold">
+                WARDEN Portal
               </span>
-              <span className="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700/80 text-slate-200 font-medium">
-                Fees, Leaves &amp; Grievances
+              <span className="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-500/35 text-cyan-200 font-semibold">
+                STUDENT Portal (Roll No.)
               </span>
             </div>
 
@@ -270,16 +316,16 @@ export default function LoginPage() {
         </div>
       ) : (
         /* =================================================================== */
-        /* STAGE 2: CLEAN SIGN-IN & STUDENT ROLL NUMBER PASSWORD SETUP PORTAL  */
+        /* STAGE 2: 3-ROLE SELECTOR PORTAL (ADMIN / WARDEN / STUDENT)          */
         /* =================================================================== */
         <div className="relative z-10 w-full max-w-md mx-auto">
           <div className="rounded-2xl bg-[#0b1121]/95 backdrop-blur-2xl border border-slate-800 shadow-[0_24px_70px_-15px_rgba(6,182,212,0.28)] overflow-hidden">
             {/* Vibrant Top Gradient Strip */}
-            <div className="h-1.5 w-full bg-gradient-to-r from-cyan-400 via-violet-500 to-emerald-400" />
+            <div className="h-1.5 w-full bg-gradient-to-r from-violet-500 via-teal-400 to-cyan-400" />
 
-            {/* Clean Header with Back to Welcome Board */}
-            <div className="px-7 pt-5 pb-4 border-b border-slate-800/80">
-              <div className="flex items-center justify-between mb-3">
+            {/* Header with Back to Welcome Board */}
+            <div className="px-7 pt-5 pb-4 border-b border-slate-800/80 space-y-4">
+              <div className="flex items-center justify-between">
                 <button
                   type="button"
                   onClick={() => {
@@ -298,40 +344,69 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              {/* Clean 2-Tab Switcher */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('signin');
-                    setError(null);
-                  }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-                    activeTab === 'signin'
-                      ? 'bg-gradient-to-r from-cyan-500 to-indigo-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Sign In</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('activate');
-                    setError(null);
-                    setSuccessMsg(null);
-                  }}
-                  className={`py-2 px-3 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${
-                    activeTab === 'activate'
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <GraduationCap className="w-3.5 h-3.5" />
-                  <span>Create Password</span>
-                </button>
+              {/* 3 Role Option Selector Cards: ADMIN | WARDEN | STUDENT */}
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2 text-center">
+                  Select Login Portal Role
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {roleButtonMeta.map((r) => {
+                    const Icon = r.icon;
+                    const isSelected = selectedRole === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => handleRoleSwitch(r.id)}
+                        className={`p-2.5 rounded-xl border text-center transition-all ${
+                          isSelected
+                            ? r.activeClass
+                            : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        }`}
+                      >
+                        <Icon className={`w-4 h-4 mx-auto mb-1 ${isSelected ? 'text-white' : r.iconColor}`} />
+                        <span className="block text-[11px] font-extrabold tracking-wide">{r.label}</span>
+                        <span className="block text-[9px] opacity-75 mt-0.5">{r.sub}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+
+              {/* Student-only Sign In vs Create Password sub-tabs */}
+              {selectedRole === 'RESIDENT' && (
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudentMode('signin');
+                      setError(null);
+                    }}
+                    className={`py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+                      studentMode === 'signin'
+                        ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    Student Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudentMode('activate');
+                      setError(null);
+                      setSuccessMsg(null);
+                    }}
+                    className={`py-1.5 px-3 rounded-lg text-xs font-bold transition ${
+                      studentMode === 'activate'
+                        ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    Create Password
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="p-7 pt-5">
@@ -354,11 +429,19 @@ export default function LoginPage() {
                 </div>
               )}
 
-              {activeTab === 'signin' ? (
+              {selectedRole !== 'RESIDENT' || studentMode === 'signin' ? (
                 <form onSubmit={handleSignIn} className="space-y-4">
+                  <div className="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 text-[11px] text-slate-300 text-center">
+                    {selectedRole === 'ADMIN'
+                      ? 'Administrator Portal — Full access to all hostel modules & settings'
+                      : selectedRole === 'WARDEN'
+                      ? 'Warden Portal — Access to all hostel operations & student management'
+                      : 'Student Portal — Personal room, fees, leave & grievances'}
+                  </div>
+
                   <div>
                     <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                      Roll Number / Username
+                      {selectedRole === 'RESIDENT' ? 'Roll Number' : 'Username / Email'}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-cyan-400">
@@ -368,7 +451,13 @@ export default function LoginPage() {
                         type="text"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
-                        placeholder="Enter Roll Number or Staff Username"
+                        placeholder={
+                          selectedRole === 'RESIDENT'
+                            ? 'Enter your Roll Number'
+                            : selectedRole === 'ADMIN'
+                            ? 'Enter Admin username'
+                            : 'Enter Warden username'
+                        }
                         className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400 transition"
                         disabled={loading}
                       />
@@ -405,35 +494,45 @@ export default function LoginPage() {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-2 py-3 px-4 bg-gradient-to-r from-cyan-500 via-teal-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-semibold text-sm rounded-xl shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2 transition disabled:opacity-50"
+                    className={`w-full mt-2 py-3 px-4 text-white font-semibold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 transition disabled:opacity-50 ${
+                      selectedRole === 'ADMIN'
+                        ? 'bg-gradient-to-r from-violet-600 to-indigo-600 hover:brightness-110 shadow-violet-500/25'
+                        : selectedRole === 'WARDEN'
+                        ? 'bg-gradient-to-r from-teal-500 to-emerald-600 hover:brightness-110 shadow-teal-500/25'
+                        : 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:brightness-110 shadow-cyan-500/25'
+                    }`}
                   >
                     {loading ? (
                       <span>Signing In...</span>
                     ) : (
                       <>
-                        <span>Sign In to Dashboard</span>
+                        <span>
+                          Sign In as {selectedRole === 'RESIDENT' ? 'Student' : selectedRole}
+                        </span>
                         <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </button>
 
-                  <div className="pt-3 border-t border-slate-800/80 text-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('activate');
-                        setError(null);
-                      }}
-                      className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold transition"
-                    >
-                      First-time student? Create your password using Roll Number &rarr;
-                    </button>
-                  </div>
+                  {selectedRole === 'RESIDENT' && (
+                    <div className="pt-3 border-t border-slate-800/80 text-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudentMode('activate');
+                          setError(null);
+                        }}
+                        className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold transition"
+                      >
+                        First-time student? Create your password with Roll Number &rarr;
+                      </button>
+                    </div>
+                  )}
                 </form>
               ) : (
                 <form onSubmit={handleActivateStudent} className="space-y-3.5">
                   <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 leading-relaxed">
-                    Enter your <strong>Roll Number</strong> and <strong>Registered Email</strong> added by the Hostel Admin to create your password. Your login username will automatically be your Roll Number.
+                    Enter your <strong>Roll Number</strong> and <strong>Registered Email</strong> added by Admin/Warden to create your password. Your Roll Number becomes your login username.
                   </div>
 
                   <div>
@@ -476,7 +575,7 @@ export default function LoginPage() {
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="Email registered with hostel admin"
+                        placeholder="Email registered by Admin/Warden"
                         className="w-full pl-10 pr-3.5 py-2.5 bg-slate-900/90 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-400 transition"
                         disabled={activating}
                       />
