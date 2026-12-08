@@ -327,66 +327,94 @@ export async function bulkGenerateStructure(
   let createdRooms = 0;
   let createdBeds = 0;
 
-  await prisma.$transaction(async (tx) => {
-    for (let fIdx = 0; fIdx < floorCount; fIdx++) {
-      const floorNumber = startFloorNumber + fIdx;
+  // Plan all target floor numbers upfront
+  const targetFloorNumbers = Array.from({ length: floorCount }, (_, idx) => startFloorNumber + idx);
 
-      let floor = await tx.floor.findFirst({
-        where: { blockId: block.id, floorNumber },
+  await prisma.$transaction(
+    async (tx) => {
+      // 1. Create any missing floors in a single batch
+      const existingFloors = await tx.floor.findMany({
+        where: { blockId: block.id, floorNumber: { in: targetFloorNumbers } },
+        select: { id: true, floorNumber: true },
       });
+      const existingFloorNums = new Set(existingFloors.map((f) => f.floorNumber));
 
-      if (!floor) {
-        floor = await tx.floor.create({
-          data: {
-            blockId: block.id,
-            floorNumber,
-            name: getFloorOrdinalName(floorNumber),
-          },
-        });
-        createdFloors++;
+      const missingFloors = targetFloorNumbers
+        .filter((num) => !existingFloorNums.has(num))
+        .map((floorNumber) => ({
+          blockId: block.id,
+          floorNumber,
+          name: getFloorOrdinalName(floorNumber),
+        }));
+
+      if (missingFloors.length > 0) {
+        const res = await tx.floor.createMany({ data: missingFloors, skipDuplicates: true });
+        createdFloors = res.count;
       }
 
-      const existingRooms = await tx.room.findMany({
-        where: { floorId: floor.id },
-        select: { id: true, roomNumber: true },
+      const allTargetFloors = await tx.floor.findMany({
+        where: { blockId: block.id, floorNumber: { in: targetFloorNumbers } },
+        select: { id: true, floorNumber: true },
       });
-      const existingRoomMap = new Map(existingRooms.map((r) => [r.roomNumber, r.id]));
+      const floorByNum = new Map(allTargetFloors.map((f) => [f.floorNumber, f]));
+      const floorIds = allTargetFloors.map((f) => f.id);
 
-      const floorStartNum =
-        mode === 'CONTINUOUS'
-          ? roomStartNumber + fIdx * roomsPerFloor
-          : roomStartNumber >= 100
-          ? roomStartNumber + fIdx * 100
-          : floorNumber * 100 + roomStartNumber;
+      // 2. Plan & batch-create all missing rooms across all target floors at once
+      const existingRooms = await tx.room.findMany({
+        where: { floorId: { in: floorIds } },
+        select: { id: true, floorId: true, roomNumber: true },
+      });
+      const existingRoomKeys = new Set(existingRooms.map((r) => `${r.floorId}::${r.roomNumber}`));
 
       const roomsToCreate: Array<{ floorId: string; roomNumber: string; capacity: number; roomType: string }> = [];
-      const desiredRoomNumbers: string[] = [];
+      const desiredRoomKeys = new Set<string>();
+      const desiredRoomNumbers = new Set<string>();
 
-      for (let rIdx = 0; rIdx < roomsPerFloor; rIdx++) {
-        const roomNumber = `${prefix}${floorStartNum + rIdx}`;
-        desiredRoomNumbers.push(roomNumber);
-        if (!existingRoomMap.has(roomNumber)) {
-          roomsToCreate.push({
-            floorId: floor.id,
-            roomNumber,
-            capacity: bedsPerRoom,
-            roomType,
-          });
+      for (let fIdx = 0; fIdx < floorCount; fIdx++) {
+        const floorNumber = startFloorNumber + fIdx;
+        const floor = floorByNum.get(floorNumber);
+        if (!floor) continue;
+
+        const floorStartNum =
+          mode === 'CONTINUOUS'
+            ? roomStartNumber + fIdx * roomsPerFloor
+            : roomStartNumber >= 100
+            ? roomStartNumber + fIdx * 100
+            : floorNumber * 100 + roomStartNumber;
+
+        for (let rIdx = 0; rIdx < roomsPerFloor; rIdx++) {
+          const roomNumber = `${prefix}${floorStartNum + rIdx}`;
+          const key = `${floor.id}::${roomNumber}`;
+          desiredRoomKeys.add(key);
+          desiredRoomNumbers.add(roomNumber);
+          if (!existingRoomKeys.has(key)) {
+            roomsToCreate.push({
+              floorId: floor.id,
+              roomNumber,
+              capacity: bedsPerRoom,
+              roomType,
+            });
+          }
         }
       }
 
       if (roomsToCreate.length > 0) {
-        await tx.room.createMany({ data: roomsToCreate });
-        createdRooms += roomsToCreate.length;
+        const res = await tx.room.createMany({ data: roomsToCreate, skipDuplicates: true });
+        createdRooms = res.count;
       }
 
-      const allFloorRooms = await tx.room.findMany({
-        where: { floorId: floor.id, roomNumber: { in: desiredRoomNumbers } },
+      // 3. Plan & batch-create all missing beds across all generated rooms in ONE query
+      const targetRooms = await tx.room.findMany({
+        where: {
+          floorId: { in: floorIds },
+          roomNumber: { in: Array.from(desiredRoomNumbers) },
+        },
         include: { beds: { select: { bedNumber: true } } },
       });
 
       const bedsToCreate: Array<{ roomId: string; bedNumber: string; configuredStatus: string }> = [];
-      for (const room of allFloorRooms) {
+      for (const room of targetRooms) {
+        if (!desiredRoomKeys.has(`${room.floorId}::${room.roomNumber}`)) continue;
         const existingBedNames = new Set(room.beds.map((b) => b.bedNumber));
         for (let bIdx = 0; bIdx < bedsPerRoom; bIdx++) {
           const bedNumber = buildBedLabel(bIdx, bedStyle);
@@ -401,11 +429,12 @@ export async function bulkGenerateStructure(
       }
 
       if (bedsToCreate.length > 0) {
-        await tx.bed.createMany({ data: bedsToCreate });
-        createdBeds += bedsToCreate.length;
+        const res = await tx.bed.createMany({ data: bedsToCreate, skipDuplicates: true });
+        createdBeds = res.count;
       }
-    }
-  });
+    },
+    { maxWait: 10000, timeout: 30000 }
+  );
 
   await auditLog({
     userId: staff.userId,
@@ -477,7 +506,7 @@ export async function bulkAddBedsToRoom(
   }
 
   if (bedsToCreate.length > 0) {
-    await prisma.bed.createMany({ data: bedsToCreate });
+    await prisma.bed.createMany({ data: bedsToCreate, skipDuplicates: true });
   }
 
   await auditLog({

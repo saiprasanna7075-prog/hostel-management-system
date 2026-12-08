@@ -109,8 +109,17 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(result, { status: 201 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Structure API error:', error);
-    return NextResponse.json({ success: false, message: 'Internal server error' }, { status: 500 });
+    if (error?.code === 'P2002') {
+      return NextResponse.json(
+        { success: false, code: 'ERR_DUPLICATE', message: 'A record with that name or code already exists here.' },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json(
+      { success: false, message: error?.message || 'Internal server error' },
+      { status: 500 }
+    );
   }
 }
