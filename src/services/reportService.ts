@@ -232,7 +232,7 @@ export async function getReportData(reportType: string, allowedBlockIds?: string
  * Format any report data as CSV string for download
  */
 export function convertToCSV(data: any[]): string {
-  if (!data || data.length === 0) return '';
+  if (!data || data.length === 0) return 'Message\n"No records found for this report"';
   const headers = Object.keys(data[0]);
   const rows = data.map((item) =>
     headers

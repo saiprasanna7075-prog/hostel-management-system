@@ -100,7 +100,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       .finally(() => setLoading(false));
 
     loadNotifications();
-  }, [router]);
+  }, [router, pathname]);
+
+  // Periodic live notification sync every 30s
+  useEffect(() => {
+    const id = setInterval(() => {
+      loadNotifications();
+    }, 30000);
+    return () => clearInterval(id);
+  }, []);
 
   // Ctrl+K / Cmd+K Command Palette Shortcut
   useEffect(() => {
@@ -151,8 +159,35 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         body: JSON.stringify({ action: 'MARK_ALL_READ' }),
       });
       setUnreadCount(0);
-      setNotifications(notifications.map((n) => ({ ...n, isRead: true })));
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     } catch {}
+  };
+
+  const handleOpenNotifications = () => {
+    setShowNotifications((prev) => {
+      const next = !prev;
+      if (next) {
+        loadNotifications();
+      }
+      return next;
+    });
+    setShowProfileMenu(false);
+  };
+
+  const handleNotificationClick = async (n: any) => {
+    if (!n.isRead) {
+      setUnreadCount((c) => Math.max(0, c - 1));
+      setNotifications((prev) => prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item)));
+      fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'MARK_READ', id: n.id }),
+      }).catch(() => {});
+    }
+    setShowNotifications(false);
+    if (n.link) {
+      router.push(n.link);
+    }
   };
 
   const handleLogout = async () => {
@@ -362,7 +397,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {theme === 'dark' ? <Sun className="w-4 h-4 text-slate-200" /> : <Moon className="w-4 h-4" />}
           </button>
           <button
-            onClick={() => setShowNotifications(!showNotifications)}
+            type="button"
+            onClick={handleOpenNotifications}
+            aria-label="Notifications"
             className="relative p-1.5 text-slate-300 hover:text-white"
           >
             <Bell className="w-5 h-5" />
@@ -529,55 +566,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {/* Notification Bell */}
             <div className="relative">
               <button
-                onClick={() => {
-                  setShowNotifications(!showNotifications);
-                  setShowProfileMenu(false);
-                }}
-                className="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-slate-600 transition"
+                type="button"
+                onClick={handleOpenNotifications}
+                className="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FF003C]/50 text-slate-600 transition"
                 title="Notifications"
+                aria-label="Notifications"
               >
-                <Bell className="w-4 h-4 text-cyan-500" />
+                <Bell className="w-4 h-4 text-[#FF003C]" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-gradient-to-r from-rose-500 to-pink-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">
+                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#FF003C] text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">
                     {unreadCount}
                   </span>
                 )}
               </button>
-
-              {/* Notification Dropdown */}
-              {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
-                  <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                    <span className="font-bold text-xs text-slate-900">Notifications</span>
-                    {unreadCount > 0 && (
-                      <button
-                        onClick={handleMarkAllRead}
-                        className="text-[11px] text-cyan-600 hover:underline font-semibold"
-                      >
-                        Mark all as read
-                      </button>
-                    )}
-                  </div>
-                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                    {notifications.length === 0 ? (
-                      <div className="p-5 text-center text-xs text-slate-500">All caught up! No alerts.</div>
-                    ) : (
-                      notifications.slice(0, 8).map((n) => (
-                        <div
-                          key={n.id}
-                          className={`p-3 text-xs ${n.isRead ? '' : 'bg-teal-50/60'}`}
-                        >
-                          <p className="font-semibold text-slate-900">{n.title}</p>
-                          <p className="text-slate-600 text-[11px] mt-0.5">{n.message}</p>
-                          <span className="text-[10px] text-slate-400 mt-1 block">
-                            {new Date(n.createdAt).toLocaleDateString()}
-                          </span>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Interactive Profile Menu */}
@@ -661,6 +662,75 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           )}
         </main>
       </div>
+
+      {/* Unified Responsive Notification Panel (Desktop + Tablet + Mobile) */}
+      {showNotifications && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/20"
+            onClick={() => setShowNotifications(false)}
+          />
+          <div className="fixed right-3 top-14 sm:right-6 md:top-16 w-[calc(100vw-1.5rem)] max-w-sm bg-white border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden">
+            <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Bell className="w-4 h-4 text-[#FF003C]" />
+                <span className="font-bold text-xs text-slate-900">Notifications</span>
+                {unreadCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#FF003C] text-white text-[10px] font-bold">
+                    {unreadCount} new
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="text-[11px] text-[#FF003C] hover:underline font-semibold"
+                  >
+                    Mark all read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowNotifications(false)}
+                  className="text-slate-400 hover:text-slate-600 p-0.5"
+                  aria-label="Close notifications"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
+              {notifications.length === 0 ? (
+                <div className="p-6 text-center text-xs text-slate-500">
+                  All caught up! No notifications right now.
+                </div>
+              ) : (
+                notifications.slice(0, 15).map((n) => (
+                  <button
+                    key={n.id}
+                    type="button"
+                    onClick={() => handleNotificationClick(n)}
+                    className={`w-full text-left p-3.5 text-xs transition hover:bg-slate-50 block ${
+                      n.isRead ? 'opacity-80' : 'bg-rose-50/50 border-l-2 border-l-[#FF003C]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-semibold text-slate-900">{n.title}</p>
+                      {!n.isRead && <span className="w-2 h-2 rounded-full bg-[#FF003C] flex-shrink-0" />}
+                    </div>
+                    <p className="text-slate-600 text-[11px] mt-0.5 leading-relaxed">{n.message}</p>
+                    <span className="text-[10px] text-slate-400 mt-1 block">
+                      {new Date(n.createdAt).toLocaleString()}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Quick Command Palette Modal (Ctrl+K) */}
       {showCommandPalette && (

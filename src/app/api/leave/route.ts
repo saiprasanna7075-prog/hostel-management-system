@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getLeaveRequests, submitLeave } from '@/services/leaveService';
+import { getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest) {
   const session = await getCurrentUser();
@@ -14,7 +15,13 @@ export async function GET(req: NextRequest) {
   // Residents only see their own requests
   const residentId = session.role === 'RESIDENT' ? (session.residentId || 'NONE') : (searchParams.get('residentId') || undefined);
 
-  const requests = await getLeaveRequests({ residentId, status });
+  let allowedBlockIds: string[] | undefined;
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    allowedBlockIds = scope.allowedBlockIds;
+  }
+
+  const requests = await getLeaveRequests({ residentId, status, allowedBlockIds });
   return NextResponse.json({ success: true, requests });
 }
 
@@ -43,8 +50,11 @@ export async function POST(req: NextRequest) {
 
     const result = await submitLeave(caller, {
       residentId: targetResidentId,
+      passType: body.passType,
       fromDate: body.fromDate,
       toDate: body.toDate,
+      outTime: body.outTime,
+      inTime: body.inTime,
       reason: body.reason,
     });
 

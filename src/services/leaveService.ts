@@ -1,11 +1,16 @@
 import prisma from '@/lib/prisma';
 import { auditLog } from './auditService';
-import { notify } from './notificationService';
+import { notify, notifyStaffForResident } from './notificationService';
+
+export type LeavePassType = 'HOME_PASS' | 'DAY_PASS';
 
 export interface SubmitLeaveInput {
   residentId: string;
+  passType?: LeavePassType | string;
   fromDate: string | Date;
-  toDate: string | Date;
+  toDate?: string | Date;
+  outTime?: string;
+  inTime?: string;
   reason: string;
 }
 
@@ -41,8 +46,13 @@ export async function submitLeave(
     };
   }
 
+  const passType: LeavePassType =
+    String(data.passType || '').toUpperCase() === 'DAY_PASS' ? 'DAY_PASS' : 'HOME_PASS';
+  const resolvedToDate =
+    passType === 'DAY_PASS' && !data.toDate ? data.fromDate : data.toDate;
+
   // Decision 2b: validDate(to)? (WB-LV-03)
-  if (!isValidDate(data.toDate)) {
+  if (!isValidDate(resolvedToDate)) {
     return {
       success: false,
       code: 'ERR_DATE',
@@ -51,7 +61,7 @@ export async function submitLeave(
   }
 
   const from = new Date(data.fromDate);
-  const to = new Date(data.toDate);
+  const to = new Date(resolvedToDate!);
 
   // Decision 3: to < from? (WB-LV-04)
   if (to.getTime() < from.getTime()) {
@@ -71,12 +81,19 @@ export async function submitLeave(
     };
   }
 
+  const outTime = passType === 'DAY_PASS' ? data.outTime?.trim() || '09:00' : null;
+  const inTime = passType === 'DAY_PASS' ? data.inTime?.trim() || '18:00' : null;
+  const passLabel = passType === 'DAY_PASS' ? 'Day Pass' : 'Home Pass';
+
   // Path 5: Save LeaveRequest with status PENDING (WB-LV-05)
   const leaveRequest = await prisma.leaveRequest.create({
     data: {
       residentId: data.residentId,
+      passType,
       fromDate: from,
       toDate: to,
+      outTime,
+      inTime,
       reason: data.reason.trim(),
       status: 'PENDING',
     },
@@ -89,12 +106,24 @@ export async function submitLeave(
   if (leaveRequest.resident.user?.id) {
     await notify({
       userId: leaveRequest.resident.user.id,
-      title: 'Leave Request Submitted',
-      message: `Your leave request from ${from.toLocaleDateString()} to ${to.toLocaleDateString()} has been submitted and is PENDING review.`,
+      title: `${passLabel} Request Submitted`,
+      message:
+        passType === 'DAY_PASS'
+          ? `Your Day Pass for ${from.toLocaleDateString()} (${outTime} - ${inTime}) is PENDING review.`
+          : `Your Home Pass from ${from.toLocaleDateString()} to ${to.toLocaleDateString()} is PENDING review.`,
       type: 'INFO',
       link: '/dashboard/leave',
     });
   }
+
+  // Notify Admins & assigned Block Wardens
+  await notifyStaffForResident({
+    residentId: data.residentId,
+    title: `New ${passLabel} Application`,
+    message: `${leaveRequest.resident.name} (${leaveRequest.resident.studentId}) requested a ${passLabel} for ${from.toLocaleDateString()}.`,
+    type: 'INFO',
+    link: '/dashboard/leave',
+  });
 
   // Audit log
   await auditLog({
@@ -103,13 +132,13 @@ export async function submitLeave(
     action: 'LEAVE_SUBMIT',
     entityType: 'LeaveRequest',
     entityId: leaveRequest.id,
-    newValue: { from, to, status: 'PENDING' },
+    newValue: { passType, from, to, outTime, inTime, status: 'PENDING' },
   });
 
   return {
     success: true,
     code: 'SUCCESS',
-    message: 'Leave request submitted successfully and is pending warden review',
+    message: `${passLabel} request submitted successfully and is pending warden review`,
     leaveRequest,
   };
 }
@@ -193,11 +222,27 @@ export async function reviewLeave(
   };
 }
 
-export async function getLeaveRequests(filters?: { residentId?: string; status?: string }) {
+export async function getLeaveRequests(filters?: {
+  residentId?: string;
+  status?: string;
+  allowedBlockIds?: string[];
+}) {
   return prisma.leaveRequest.findMany({
     where: {
       ...(filters?.residentId ? { residentId: filters.residentId } : {}),
       ...(filters?.status ? { status: filters.status } : {}),
+      ...(filters?.allowedBlockIds !== undefined
+        ? {
+            resident: {
+              allocations: {
+                some: {
+                  status: 'ACTIVE',
+                  bed: { room: { floor: { blockId: { in: filters.allowedBlockIds } } } },
+                },
+              },
+            },
+          }
+        : {}),
     },
     orderBy: { createdAt: 'desc' },
     include: {

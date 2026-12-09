@@ -56,3 +56,63 @@ export async function markAllNotificationsAsRead(userId: string) {
     data: { isRead: true },
   });
 }
+
+/**
+ * Notifies all active Admins and any Warden assigned to the resident's active Block/Building.
+ */
+export async function notifyStaffForResident(params: {
+  residentId: string;
+  title: string;
+  message: string;
+  type?: 'INFO' | 'SUCCESS' | 'WARNING' | 'ALERT';
+  link?: string | null;
+}) {
+  try {
+    const [admins, resident] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: 'ADMIN', status: 'ACTIVE' },
+        select: { id: true },
+      }),
+      prisma.resident.findUnique({
+        where: { id: params.residentId },
+        include: {
+          allocations: {
+            where: { status: 'ACTIVE' },
+            include: { bed: { include: { room: { include: { floor: { include: { block: true } } } } } } },
+          },
+        },
+      }),
+    ]);
+
+    const recipientIds = new Set<string>(admins.map((a) => a.id));
+    const activeBlock = resident?.allocations?.[0]?.bed?.room?.floor?.block;
+
+    if (activeBlock) {
+      const wardens = await prisma.wardenAssignment.findMany({
+        where: {
+          OR: [
+            { blockId: activeBlock.id },
+            { hostelId: activeBlock.hostelId, blockId: null },
+          ],
+          user: { status: 'ACTIVE', role: 'WARDEN' },
+        },
+        select: { userId: true },
+      });
+      wardens.forEach((w) => recipientIds.add(w.userId));
+    }
+
+    if (recipientIds.size === 0) return;
+
+    await prisma.notification.createMany({
+      data: Array.from(recipientIds).map((userId) => ({
+        userId,
+        title: params.title,
+        message: params.message,
+        type: params.type || 'INFO',
+        link: params.link || null,
+      })),
+    });
+  } catch (error) {
+    console.error('Failed to notify staff for resident:', error);
+  }
+}

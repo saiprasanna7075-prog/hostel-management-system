@@ -12,11 +12,14 @@ import {
   Check,
   X,
   Send,
+  Home,
+  Sun,
 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 
 export default function LeavePage() {
   const [requests, setRequests] = useState<any[]>([]);
+  const [residentsList, setResidentsList] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
@@ -24,8 +27,12 @@ export default function LeavePage() {
   // Submit Modal
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submitForm, setSubmitForm] = useState({
+    residentId: '',
+    passType: 'HOME_PASS' as 'HOME_PASS' | 'DAY_PASS',
     fromDate: '',
     toDate: '',
+    outTime: '09:00',
+    inTime: '18:00',
     reason: '',
   });
   const [submitting, setSubmitting] = useState(false);
@@ -48,7 +55,17 @@ export default function LeavePage() {
 
       const [userData, leaveData] = await Promise.all([userRes.json(), leaveRes.json()]);
 
-      if (userData.success) setCurrentUser(userData.user);
+      if (userData.success) {
+        setCurrentUser(userData.user);
+        if (userData.user?.role === 'ADMIN' || userData.user?.role === 'WARDEN') {
+          fetch('/api/residents')
+            .then((r) => r.json())
+            .then((rd) => {
+              if (rd.success) setResidentsList(rd.residents || []);
+            })
+            .catch(() => {});
+        }
+      }
       if (leaveData.success) setRequests(leaveData.requests || []);
     } catch (err) {
       console.error(err);
@@ -65,16 +82,29 @@ export default function LeavePage() {
     e.preventDefault();
     setMessage(null);
 
+    const effectiveToDate =
+      submitForm.passType === 'DAY_PASS' ? submitForm.fromDate : submitForm.toDate;
+
     // Validation (WB-LV-01..04)
+    if (isStaff && !submitForm.residentId) {
+      setMessage({ type: 'error', text: 'Please select a student for this pass application' });
+      return;
+    }
     if (!submitForm.reason.trim()) {
       setMessage({ type: 'error', text: 'Reason for leave is mandatory' });
       return;
     }
-    if (!submitForm.fromDate || !submitForm.toDate) {
-      setMessage({ type: 'error', text: 'Both departure and return dates are required' });
+    if (!submitForm.fromDate || !effectiveToDate) {
+      setMessage({
+        type: 'error',
+        text:
+          submitForm.passType === 'DAY_PASS'
+            ? 'Outing date is required for Day Pass'
+            : 'Both departure and return dates are required for Home Pass',
+      });
       return;
     }
-    if (new Date(submitForm.toDate).getTime() < new Date(submitForm.fromDate).getTime()) {
+    if (new Date(effectiveToDate).getTime() < new Date(submitForm.fromDate).getTime()) {
       setMessage({ type: 'error', text: 'Return date cannot be earlier than departure date' });
       return;
     }
@@ -84,16 +114,30 @@ export default function LeavePage() {
       const res = await fetch('/api/leave', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(submitForm),
+        body: JSON.stringify({
+          ...submitForm,
+          toDate: effectiveToDate,
+        }),
       });
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        setMessage({ type: 'error', text: data.message || 'Failed to submit leave request' });
+        setMessage({ type: 'error', text: data.message || 'Failed to submit pass request' });
       } else {
-        setMessage({ type: 'success', text: 'Leave request submitted successfully as PENDING!' });
+        setMessage({
+          type: 'success',
+          text: `${submitForm.passType === 'DAY_PASS' ? 'Day Pass' : 'Home Pass'} submitted successfully as PENDING!`,
+        });
         setShowSubmitModal(false);
-        setSubmitForm({ fromDate: '', toDate: '', reason: '' });
+        setSubmitForm({
+          residentId: '',
+          passType: 'HOME_PASS',
+          fromDate: '',
+          toDate: '',
+          outTime: '09:00',
+          inTime: '18:00',
+          reason: '',
+        });
         loadData();
       }
     } catch {
@@ -231,24 +275,50 @@ export default function LeavePage() {
               <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Resident</th>
+                  <th className="py-3 px-4">Pass Type</th>
                   <th className="py-3 px-4">Leave Duration</th>
                   <th className="py-3 px-4">Reason for Leave</th>
                   <th className="py-3 px-4">Applied Date</th>
-                  <th className="py-3 px-4">Status & Remarks</th>
+                  <th className="py-3 px-4">Status &amp; Remarks</th>
                   {isStaff && <th className="py-3 px-4 text-right">Review Action</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {requests.map((l) => (
+                {requests.map((l) => {
+                  const isDayPass = l.passType === 'DAY_PASS';
+                  return (
                   <tr key={l.id} className="hover:bg-slate-50/80 transition">
                     <td className="py-3 px-4">
                       <span className="font-semibold text-slate-900 block">{l.resident?.name}</span>
                       <span className="font-mono text-[11px] text-slate-500">{l.resident?.studentId}</span>
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
-                      <span className="font-semibold text-slate-800">
-                        {formatDate(l.fromDate)} &rarr; {formatDate(l.toDate)}
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold rounded border ${
+                          isDayPass
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-indigo-50 text-indigo-800 border-indigo-200'
+                        }`}
+                      >
+                        {isDayPass ? <Sun className="w-3 h-3" /> : <Home className="w-3 h-3" />}
+                        <span>{isDayPass ? 'DAY PASS' : 'HOME PASS'}</span>
                       </span>
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {isDayPass ? (
+                        <div>
+                          <span className="font-semibold text-slate-800 block">{formatDate(l.fromDate)}</span>
+                          {(l.outTime || l.inTime) && (
+                            <span className="text-[11px] text-slate-500 font-mono">
+                              {l.outTime || '09:00'} &rarr; {l.inTime || '18:00'}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="font-semibold text-slate-800">
+                          {formatDate(l.fromDate)} &rarr; {formatDate(l.toDate)}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4 max-w-xs">
                       <p className="text-slate-700 line-clamp-2">{l.reason}</p>
@@ -291,7 +361,8 @@ export default function LeavePage() {
                       </td>
                     )}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -312,44 +383,149 @@ export default function LeavePage() {
             </div>
 
             <form onSubmit={handleSubmitLeave} className="p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    From Date *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={submitForm.fromDate}
-                    onChange={(e) => setSubmitForm({ ...submitForm, fromDate: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">
-                    To Date *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={submitForm.toDate}
-                    onChange={(e) => setSubmitForm({ ...submitForm, toDate: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
-                  />
+              {/* Two Clear Leave Options: Home Pass & Day Pass */}
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1.5">Pass Type *</label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setSubmitForm({ ...submitForm, passType: 'HOME_PASS' })}
+                    className={`p-3 rounded-xl border text-left transition flex items-start gap-2.5 ${
+                      submitForm.passType === 'HOME_PASS'
+                        ? 'bg-rose-50 border-[#FF003C] text-slate-900 ring-1 ring-[#FF003C]/40'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Home className={`w-4 h-4 mt-0.5 flex-shrink-0 ${submitForm.passType === 'HOME_PASS' ? 'text-[#FF003C]' : 'text-slate-400'}`} />
+                    <div>
+                      <span className="font-bold block">Home Pass</span>
+                      <span className="text-[10px] text-slate-500 block">Overnight / Home Visit</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSubmitForm({
+                        ...submitForm,
+                        passType: 'DAY_PASS',
+                        toDate: submitForm.fromDate || submitForm.toDate,
+                      })
+                    }
+                    className={`p-3 rounded-xl border text-left transition flex items-start gap-2.5 ${
+                      submitForm.passType === 'DAY_PASS'
+                        ? 'bg-rose-50 border-[#FF003C] text-slate-900 ring-1 ring-[#FF003C]/40'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Sun className={`w-4 h-4 mt-0.5 flex-shrink-0 ${submitForm.passType === 'DAY_PASS' ? 'text-[#FF003C]' : 'text-slate-400'}`} />
+                    <div>
+                      <span className="font-bold block">Day Pass</span>
+                      <span className="text-[10px] text-slate-500 block">Same-Day City Outing</span>
+                    </div>
+                  </button>
                 </div>
               </div>
 
+              {isStaff && (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Select Student *</label>
+                  <select
+                    required
+                    value={submitForm.residentId}
+                    onChange={(e) => setSubmitForm({ ...submitForm, residentId: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none"
+                  >
+                    <option value="">-- Choose Student --</option>
+                    {residentsList.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.studentId} - {r.name} ({r.department})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {submitForm.passType === 'DAY_PASS' ? (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Outing Date *</label>
+                    <input
+                      type="date"
+                      required
+                      value={submitForm.fromDate}
+                      onChange={(e) =>
+                        setSubmitForm({ ...submitForm, fromDate: e.target.value, toDate: e.target.value })
+                      }
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF003C]/40"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Departure Time *</label>
+                      <input
+                        type="time"
+                        required
+                        value={submitForm.outTime}
+                        onChange={(e) => setSubmitForm({ ...submitForm, outTime: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-slate-700 mb-1">Return Time *</label>
+                      <input
+                        type="time"
+                        required
+                        value={submitForm.inTime}
+                        onChange={(e) => setSubmitForm({ ...submitForm, inTime: e.target.value })}
+                        className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      From Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={submitForm.fromDate}
+                      onChange={(e) => setSubmitForm({ ...submitForm, fromDate: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF003C]/40"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">
+                      To Date *
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={submitForm.toDate}
+                      onChange={(e) => setSubmitForm({ ...submitForm, toDate: e.target.value })}
+                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF003C]/40"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Reason for Out-of-Station Leave *
+                  {submitForm.passType === 'DAY_PASS' ? 'Destination & Purpose *' : 'Reason for Home Pass *'}
                 </label>
                 <textarea
                   rows={3}
                   required
-                  placeholder="Specify genuine academic, personal, or medical reason..."
+                  placeholder={
+                    submitForm.passType === 'DAY_PASS'
+                      ? 'Specify local destination and purpose...'
+                      : 'Specify genuine academic, family, or medical reason...'
+                  }
                   value={submitForm.reason}
                   onChange={(e) => setSubmitForm({ ...submitForm, reason: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF003C]/40"
                 ></textarea>
               </div>
 
@@ -367,7 +543,13 @@ export default function LeavePage() {
                   className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-semibold shadow-sm flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>{submitting ? 'Submitting...' : 'Submit Leave'}</span>
+                  <span>
+                    {submitting
+                      ? 'Submitting...'
+                      : submitForm.passType === 'DAY_PASS'
+                      ? 'Submit Day Pass'
+                      : 'Submit Home Pass'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -390,9 +572,17 @@ export default function LeavePage() {
 
             <form onSubmit={handleReviewSubmit} className="p-6 space-y-4 text-xs">
               <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-1">
-                <p className="font-bold text-slate-900 text-sm">{selectedRequest.resident?.name}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-slate-900 text-sm">{selectedRequest.resident?.name}</p>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                    {selectedRequest.passType === 'DAY_PASS' ? 'DAY PASS' : 'HOME PASS'}
+                  </span>
+                </div>
                 <p className="text-slate-500 text-[11px]">
                   Duration: {formatDate(selectedRequest.fromDate)} to {formatDate(selectedRequest.toDate)}
+                  {selectedRequest.passType === 'DAY_PASS' && selectedRequest.outTime
+                    ? ` (${selectedRequest.outTime} - ${selectedRequest.inTime || '18:00'})`
+                    : ''}
                 </p>
                 <p className="text-slate-700 mt-1 italic">&ldquo;{selectedRequest.reason}&rdquo;</p>
               </div>

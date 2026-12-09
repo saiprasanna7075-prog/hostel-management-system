@@ -189,8 +189,11 @@ model LeaveRequest {
   id             String    @id @default(cuid())
   residentId     String
   resident       Resident  @relation(fields: [residentId], references: [id])
+  passType       String    @default("HOME_PASS") // HOME_PASS, DAY_PASS
   fromDate       DateTime
   toDate         DateTime
+  outTime        String?
+  inTime         String?
   reason         String
   status         String    @default("PENDING") // PENDING, APPROVED, REJECTED
   reviewedBy     String?

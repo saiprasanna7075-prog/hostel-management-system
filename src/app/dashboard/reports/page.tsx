@@ -20,41 +20,56 @@ import { OccupancyDonutChart, BlockCapacityBarChart } from '@/components/Charts'
 export default function ReportsPage() {
   const [activeReport, setActiveReport] = useState<string>('occupancy');
   const [reportData, setReportData] = useState<any>(null);
+  const [reportError, setReportError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const reportOptions = [
-    { id: 'occupancy', label: '1. Hostel Occupancy Report', icon: PieChart },
-    { id: 'residents', label: '2. Resident Records Report', icon: Users },
-    { id: 'available_beds', label: '3. Available Beds Report', icon: Grid3X3 },
-    { id: 'occupied_beds', label: '4. Occupied Beds Report', icon: Grid3X3 },
-    { id: 'fees', label: '5. Fee Status Report', icon: CreditCard },
-    { id: 'pending_payments', label: '6. Pending Payment Report', icon: CreditCard },
-    { id: 'leave_requests', label: '7. Leave Request Report', icon: CalendarDays },
-    { id: 'complaints', label: '8. Complaint Grievance Report', icon: MessageSquareWarning },
-    { id: 'maintenance', label: '9. Maintenance Works Report', icon: Wrench },
-    { id: 'visitors', label: '10. Visitor Logs Report', icon: UserCheck },
+    { id: 'occupancy', label: '1. Hostel Occupancy', icon: PieChart },
+    { id: 'residents', label: '2. Resident Records', icon: Users },
+    { id: 'available_beds', label: '3. Available Beds', icon: Grid3X3 },
+    { id: 'occupied_beds', label: '4. Occupied Beds', icon: Grid3X3 },
+    { id: 'fees', label: '5. Fee Status', icon: CreditCard },
+    { id: 'pending_payments', label: '6. Pending Payments', icon: CreditCard },
+    { id: 'leave_requests', label: '7. Leave & Passes', icon: CalendarDays },
+    { id: 'complaints', label: '8. Complaints', icon: MessageSquareWarning },
+    { id: 'maintenance', label: '9. Maintenance Works', icon: Wrench },
+    { id: 'visitors', label: '10. Visitor Logs', icon: UserCheck },
   ];
 
-  const loadReport = (type: string) => {
+  useEffect(() => {
+    const controller = new AbortController();
     setLoading(true);
-    fetch(`/api/reports?type=${type}`)
+    setReportData(null);
+    setReportError(null);
+
+    fetch(`/api/reports?type=${activeReport}`, { signal: controller.signal })
       .then((res) => res.json())
       .then((data) => {
         if (data.success) {
           setReportData(data.data);
+        } else {
+          setReportError(data.message || 'Failed to load report');
         }
       })
-      .catch((err) => console.error(err))
-      .finally(() => setLoading(false));
-  };
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setReportError('Failed to connect to reports server');
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
 
-  useEffect(() => {
-    loadReport(activeReport);
+    return () => controller.abort();
   }, [activeReport]);
 
   const handleExportCSV = () => {
     window.open(`/api/reports?type=${activeReport}&format=csv`, '_blank');
   };
+
+  const rows: any[] = Array.isArray(reportData) ? reportData : [];
 
   return (
     <div className="space-y-6">
@@ -77,40 +92,43 @@ export default function ReportsPage() {
       </div>
 
       {/* Report Selection Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {reportOptions.map((opt) => {
           const Icon = opt.icon;
           const isSelected = activeReport === opt.id;
           return (
             <button
               key={opt.id}
+              type="button"
               onClick={() => setActiveReport(opt.id)}
-              className={`p-2.5 rounded-lg border text-left transition flex items-center gap-2 ${
+              className={`p-3 rounded-xl border text-left transition flex items-center gap-2.5 cursor-pointer ${
                 isSelected
-                  ? 'bg-teal-50 border-teal-600 text-teal-900 font-bold'
+                  ? 'bg-rose-50 border-[#FF003C] text-rose-900 font-bold shadow-sm'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium'
               }`}
             >
-              <Icon className={`w-4 h-4 ${isSelected ? 'text-teal-600' : 'text-slate-400'}`} />
-              <span className="text-[11px] truncate">{opt.label}</span>
+              <Icon className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-[#FF003C]' : 'text-slate-400'}`} />
+              <span className="text-xs leading-snug">{opt.label}</span>
             </button>
           );
         })}
       </div>
 
       {/* Report Content Display */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-6">
         {loading ? (
           <div className="py-20 text-center text-xs text-slate-500">
-            <div className="w-6 h-6 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+            <div className="w-6 h-6 border-2 border-[#FF003C] border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
             Generating report metrics from database...
           </div>
+        ) : reportError ? (
+          <div className="py-16 text-center text-xs text-rose-600 font-semibold">{reportError}</div>
         ) : !reportData ? (
           <div className="py-16 text-center text-xs text-slate-500">No data generated for this report.</div>
         ) : (
           <div className="space-y-6">
             {/* REPORT 1: OCCUPANCY REPORT */}
-            {activeReport === 'occupancy' && (
+            {activeReport === 'occupancy' && !Array.isArray(reportData) && (
               <div className="space-y-6">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl">
@@ -190,22 +208,29 @@ export default function ReportsPage() {
               </div>
             )}
 
+            {/* Empty Array Guard for List Reports 2..10 */}
+            {activeReport !== 'occupancy' && rows.length === 0 && (
+              <div className="py-14 text-center text-xs text-slate-500">
+                No records found for this report right now.
+              </div>
+            )}
+
             {/* REPORT 2: RESIDENTS REPORT */}
-            {activeReport === 'residents' && (
+            {activeReport === 'residents' && rows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                     <tr>
                       <th className="py-2.5 px-4">Student ID</th>
                       <th className="py-2.5 px-4">Name</th>
-                      <th className="py-2.5 px-4">Department & Course</th>
-                      <th className="py-2.5 px-4">Active Room / Bed</th>
+                      <th className="py-2.5 px-4">Department &amp; Course</th>
+                      <th className="py-2.5 px-4">Building, Block &amp; Bed</th>
                       <th className="py-2.5 px-4">Contact</th>
                       <th className="py-2.5 px-4">Eligibility</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.map((r: any) => {
+                    {rows.map((r: any) => {
                       const alloc = r.allocations?.[0];
                       return (
                         <tr key={r.id} className="hover:bg-slate-50">
@@ -213,7 +238,9 @@ export default function ReportsPage() {
                           <td className="py-2.5 px-4 font-semibold text-slate-900">{r.name}</td>
                           <td className="py-2.5 px-4">{r.department} ({r.course})</td>
                           <td className="py-2.5 px-4">
-                            {alloc ? `Bed ${alloc.bed?.bedNumber} - Room ${alloc.bed?.room?.roomNumber}` : 'None'}
+                            {alloc
+                              ? `${alloc.bed?.room?.floor?.block?.hostel?.name || ''} • ${alloc.bed?.room?.floor?.block?.name || ''} • Room ${alloc.bed?.room?.roomNumber} (Bed ${alloc.bed?.bedNumber})`
+                              : 'None'}
                           </td>
                           <td className="py-2.5 px-4 text-[11px] text-slate-500">{r.phone}</td>
                           <td className="py-2.5 px-4">
@@ -232,20 +259,20 @@ export default function ReportsPage() {
             )}
 
             {/* REPORT 3 & 4: AVAILABLE & OCCUPIED BEDS */}
-            {(activeReport === 'available_beds' || activeReport === 'occupied_beds') && (
+            {(activeReport === 'available_beds' || activeReport === 'occupied_beds') && rows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                     <tr>
                       <th className="py-2.5 px-4">Bed Number</th>
                       <th className="py-2.5 px-4">Room</th>
-                      <th className="py-2.5 px-4">Floor & Block</th>
+                      <th className="py-2.5 px-4">Floor &amp; Block</th>
                       <th className="py-2.5 px-4">Current Resident Occupant</th>
                       <th className="py-2.5 px-4">Allocated Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.map((b: any) => {
+                    {rows.map((b: any) => {
                       const alloc = b.allocations?.[0];
                       return (
                         <tr key={b.id} className="hover:bg-slate-50">
@@ -271,7 +298,7 @@ export default function ReportsPage() {
             )}
 
             {/* REPORT 5 & 6: FEES & PENDING PAYMENTS */}
-            {(activeReport === 'fees' || activeReport === 'pending_payments') && (
+            {(activeReport === 'fees' || activeReport === 'pending_payments') && rows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
@@ -285,7 +312,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.map((f: any) => (
+                    {rows.map((f: any) => (
                       <tr key={f.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-4 font-semibold text-slate-900">{f.resident?.name} ({f.resident?.studentId})</td>
                         <td className="py-2.5 px-4">{f.feeType}</td>
@@ -307,12 +334,13 @@ export default function ReportsPage() {
             )}
 
             {/* REPORT 7: LEAVE REQUESTS */}
-            {activeReport === 'leave_requests' && (
+            {activeReport === 'leave_requests' && rows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                     <tr>
                       <th className="py-2.5 px-4">Resident</th>
+                      <th className="py-2.5 px-4">Pass Type</th>
                       <th className="py-2.5 px-4">Period</th>
                       <th className="py-2.5 px-4">Reason</th>
                       <th className="py-2.5 px-4">Status</th>
@@ -320,9 +348,14 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.map((l: any) => (
+                    {rows.map((l: any) => (
                       <tr key={l.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-4 font-semibold text-slate-900">{l.resident?.name}</td>
+                        <td className="py-2.5 px-4">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                            {l.passType === 'DAY_PASS' ? 'DAY PASS' : 'HOME PASS'}
+                          </span>
+                        </td>
                         <td className="py-2.5 px-4">{formatDate(l.fromDate)} &rarr; {formatDate(l.toDate)}</td>
                         <td className="py-2.5 px-4">{l.reason}</td>
                         <td className="py-2.5 px-4 font-bold">{l.status}</td>
@@ -335,7 +368,7 @@ export default function ReportsPage() {
             )}
 
             {/* REPORT 8: COMPLAINTS */}
-            {activeReport === 'complaints' && (
+            {activeReport === 'complaints' && rows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
@@ -348,7 +381,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.map((c: any) => (
+                    {rows.map((c: any) => (
                       <tr key={c.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-4 font-semibold text-slate-900">{c.resident?.name}</td>
                         <td className="py-2.5 px-4">{c.category}</td>
@@ -363,7 +396,7 @@ export default function ReportsPage() {
             )}
 
             {/* REPORT 9: MAINTENANCE */}
-            {activeReport === 'maintenance' && (
+            {activeReport === 'maintenance' && rows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
@@ -376,7 +409,7 @@ export default function ReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.map((m: any) => (
+                    {rows.map((m: any) => (
                       <tr key={m.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-4 font-bold">{m.category}</td>
                         <td className="py-2.5 px-4 font-semibold text-slate-900">{m.location}</td>
@@ -391,20 +424,20 @@ export default function ReportsPage() {
             )}
 
             {/* REPORT 10: VISITORS */}
-            {activeReport === 'visitors' && (
+            {activeReport === 'visitors' && rows.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-700">
                   <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                     <tr>
                       <th className="py-2.5 px-4">Visitor</th>
                       <th className="py-2.5 px-4">Resident Visited</th>
-                      <th className="py-2.5 px-4">Visit Date & In Time</th>
+                      <th className="py-2.5 px-4">Visit Date &amp; In Time</th>
                       <th className="py-2.5 px-4">Out Time</th>
                       <th className="py-2.5 px-4">Purpose</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reportData.map((v: any) => (
+                    {rows.map((v: any) => (
                       <tr key={v.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-4 font-semibold text-slate-900">{v.visitorName} ({v.relationship})</td>
                         <td className="py-2.5 px-4">{v.resident?.name}</td>
