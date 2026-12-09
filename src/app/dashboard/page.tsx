@@ -128,7 +128,7 @@ export default function DashboardPage() {
   if (!currentUser) return null;
 
   /* ========================================================================= */
-  /* RESIDENT DASHBOARD VIEW                                                   */
+  /* RESIDENT DASHBOARD VIEW — MODERN BENTO FORMAT                             */
   /* ========================================================================= */
   if (currentUser.role === 'RESIDENT') {
     const activeAlloc = residentData?.allocations?.find((a: any) => a.status === 'ACTIVE');
@@ -142,146 +142,154 @@ export default function DashboardPage() {
     const openComplaints = complaints.filter((c: any) => c.status === 'OPEN' || c.status === 'IN_PROGRESS').length;
 
     return (
-      <div className="space-y-6">
-        {/* Obsidian + Chrome + Laser Crimson Welcome Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0A0A0C] via-[#121217] to-[#1D060D] border border-[#E2E8F0]/20 text-white p-5 sm:p-6 shadow-xl">
-          <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-[#FF003C]/20 blur-2xl pointer-events-none" />
-          <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-[#FF003C] text-[11px] font-bold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
-                Resident Personal Portal
-              </span>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight mt-1 text-white">
-                Welcome back, {currentUser.name}!
-              </h1>
-              <p className="text-slate-300 text-xs mt-1">
-                Student ID: <span className="font-mono text-[#E2E8F0] font-bold">{residentData?.studentId || 'N/A'}</span> &bull; {residentData?.department} ({residentData?.course})
-              </p>
+      <div className="space-y-5">
+        {/* Top Command Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#FF003C]">
+              <span className="w-2 h-2 rounded-full bg-[#FF003C] animate-pulse shadow-[0_0_8px_#FF003C]" />
+              <span>Student Workspace</span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 bg-[#E2E8F0]/10 text-[#E2E8F0] border border-[#E2E8F0]/25 text-xs font-bold rounded-full">
-                Status: {residentData?.status || 'ACTIVE'}
-              </span>
-              <Link
-                href="/dashboard/leave"
-                className="px-3.5 py-1.5 bg-gradient-to-r from-[#FF003C] to-[#B9002B] text-white text-xs font-semibold rounded-xl shadow hover:brightness-110 transition"
-              >
-                + Apply Leave
-              </Link>
-            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+              Welcome, {currentUser.name}
+            </h1>
+            <p className="text-xs text-slate-500">
+              Roll No: <span className="font-mono font-bold text-slate-800">{residentData?.studentId || 'N/A'}</span> &bull; {residentData?.department} ({residentData?.course})
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/dashboard/choose-block"
+              className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#FF003C]/50 text-xs font-bold text-slate-800 flex items-center gap-1.5 transition"
+            >
+              <Building2 className="w-3.5 h-3.5 text-[#FF003C]" />
+              <span>My Block &amp; Room</span>
+            </Link>
+            <Link
+              href="/dashboard/leave"
+              className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition"
+            >
+              <CalendarDays className="w-3.5 h-3.5" />
+              <span>Apply Home / Day Pass</span>
+            </Link>
           </div>
         </div>
 
-        {/* Resident Summary Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Room & Bed */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 border-t-4 border-t-[#FF003C] shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Allocated Bed</span>
-              <div className="p-2 rounded-lg bg-[#FF003C]/15 text-[#FF003C]">
-                <Building2 className="w-4 h-4" />
-              </div>
-            </div>
-            {activeAlloc ? (
+        {/* 12-Col Modern Bento Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Smart Room Key Card (Col 1-7) */}
+          <div className="lg:col-span-7 rounded-2xl bg-gradient-to-br from-[#0A0A0C] via-[#121218] to-[#21060D] border border-[#E2E8F0]/20 p-6 text-white shadow-xl flex flex-col justify-between gap-5">
+            <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-2xl font-extrabold text-slate-900 font-mono">{activeAlloc.bed?.bedNumber}</p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Room {activeAlloc.bed?.room?.roomNumber} &bull; {activeAlloc.bed?.room?.floor?.block?.name}
-                </p>
-                <span className="inline-block mt-2 px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-blue-100 text-blue-800">
-                  {activeAlloc.checkInDate ? 'CHECKED IN' : 'ALLOCATED'}
+                <span className="text-[10px] font-bold uppercase tracking-widest text-[#FF003C] block">
+                  Smart Room Pass
                 </span>
+                {activeAlloc ? (
+                  <div className="mt-1">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight">
+                      Room {activeAlloc.bed?.room?.roomNumber} &bull; Bed {activeAlloc.bed?.bedNumber}
+                    </h2>
+                    <p className="text-xs text-slate-300 mt-1">
+                      {activeAlloc.bed?.room?.floor?.block?.hostel?.name || 'Hostel'} &bull;{' '}
+                      {activeAlloc.bed?.room?.floor?.block?.name} &bull; {activeAlloc.bed?.room?.floor?.name}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="mt-1">
+                    <h2 className="text-xl font-bold text-amber-300">No Room Assigned Yet</h2>
+                    <p className="text-xs text-slate-300 mt-1">
+                      Select an eligible hostel block and bed in one click.
+                    </p>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div>
-                <p className="text-sm font-bold text-amber-600">No Bed Allocated</p>
-                <p className="text-xs text-slate-400 mt-1">Select an available room in your hostel block</p>
+              <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold uppercase tracking-wider">
+                {activeAlloc ? (activeAlloc.checkInDate ? 'Checked In' : 'Allocated') : 'Unassigned'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
+              <Link
+                href="/dashboard/block-mates"
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
+              >
+                Block Mates Directory &rarr;
+              </Link>
+              {!activeAlloc && (
                 <Link
                   href="/dashboard/choose-block"
-                  className="inline-flex items-center gap-1 text-xs text-cyan-500 font-bold mt-2 hover:underline"
+                  className="px-3 py-1.5 rounded-lg bg-[#FF003C] hover:brightness-110 text-xs font-bold text-white transition"
                 >
-                  <span>Choose Block &amp; Bed</span>
+                  Select Room Now &rarr;
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Fee & Action Pulse Bento (Col 8-12) */}
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                  Fee Balance
+                </span>
+                <p className="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+                  {formatCurrency(totalDue)}
+                </p>
+                <Link
+                  href="/dashboard/fees"
+                  className="inline-flex items-center gap-1 text-[11px] text-rose-500 font-semibold mt-1 hover:underline"
+                >
+                  <span>Receipts &amp; Dues</span>
                   <ArrowUpRight className="w-3 h-3" />
                 </Link>
               </div>
-            )}
-          </div>
+              <FeeCollectionRing paid={totalPaid} total={totalBilled} />
+            </div>
 
-          {/* Fee Balance with Ring */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 border-t-4 border-t-emerald-500 shadow-sm flex items-center justify-between gap-3">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">Fee Balance</span>
-              <p className="text-2xl font-extrabold text-slate-900 tabular-nums">{formatCurrency(totalDue)}</p>
+            <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-200">
               <Link
-                href="/dashboard/fees"
-                className="inline-flex items-center gap-1 text-xs text-teal-600 font-semibold mt-2 hover:underline"
+                href="/dashboard/leave"
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#FF003C]/40 transition"
               >
-                <span>View fee receipts</span>
-                <ArrowUpRight className="w-3 h-3" />
+                <span className="text-[10px] font-bold uppercase text-slate-500 block">Pending Passes</span>
+                <span className="text-lg font-extrabold text-slate-900 tabular-nums">{pendingLeaves}</span>
+              </Link>
+              <Link
+                href="/dashboard/complaints"
+                className="p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#FF003C]/40 transition"
+              >
+                <span className="text-[10px] font-bold uppercase text-slate-500 block">Open Tickets</span>
+                <span className="text-lg font-extrabold text-slate-900 tabular-nums">{openComplaints}</span>
               </Link>
             </div>
-            <FeeCollectionRing paid={totalPaid} total={totalBilled} />
-          </div>
-
-          {/* Pending Leaves */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 border-t-4 border-t-violet-500 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Leave Requests</span>
-              <div className="p-2 rounded-lg bg-violet-500/15 text-violet-400">
-                <CalendarDays className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums">{pendingLeaves}</p>
-            <p className="text-xs text-slate-500 mt-1">Requests awaiting warden review</p>
-            <Link
-              href="/dashboard/leave"
-              className="inline-flex items-center gap-1 text-xs text-teal-600 font-semibold mt-2 hover:underline"
-            >
-              <span>Manage leave requests</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          {/* Active Complaints */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200 border-t-4 border-t-rose-500 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Open Grievances</span>
-              <div className="p-2 rounded-lg bg-rose-500/15 text-rose-400">
-                <MessageSquareWarning className="w-4 h-4" />
-              </div>
-            </div>
-            <p className="text-2xl font-extrabold text-slate-900 tabular-nums">{openComplaints}</p>
-            <p className="text-xs text-slate-500 mt-1">Active tickets under review</p>
-            <Link
-              href="/dashboard/complaints"
-              className="inline-flex items-center gap-1 text-xs text-teal-600 font-semibold mt-2 hover:underline"
-            >
-              <span>Track or file complaint</span>
-              <ArrowUpRight className="w-3 h-3" />
-            </Link>
           </div>
         </div>
 
-        {/* Recent Leave Status & Complaints Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Recent Leave Applications</h2>
-              <Link href="/dashboard/leave" className="text-xs text-teal-600 hover:underline font-semibold">
+        {/* Recent Passes & Grievances */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div className="flex items-center justify-between mb-3.5">
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Recent Home &amp; Day Passes</h2>
+              <Link href="/dashboard/leave" className="text-xs text-rose-500 hover:underline font-semibold">
                 View All
               </Link>
             </div>
             {leaveRequests.length === 0 ? (
-              <p className="text-xs text-slate-500 py-6 text-center">No leave requests submitted yet.</p>
+              <p className="text-xs text-slate-500 py-6 text-center">No pass applications yet.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {leaveRequests.slice(0, 3).map((l: any) => (
-                  <div key={l.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-900">
-                        {formatDate(l.fromDate)} &rarr; {formatDate(l.toDate)}
-                      </span>
+                  <div key={l.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200 text-slate-800">
+                          {l.passType === 'DAY_PASS' ? 'DAY PASS' : 'HOME PASS'}
+                        </span>
+                        <span className="font-semibold text-slate-900">
+                          {formatDate(l.fromDate)} &rarr; {formatDate(l.toDate)}
+                        </span>
+                      </div>
                       <span
                         className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${
                           l.status === 'APPROVED'
@@ -295,28 +303,25 @@ export default function DashboardPage() {
                       </span>
                     </div>
                     <p className="text-slate-600 mt-1 line-clamp-1">{l.reason}</p>
-                    {l.reviewComments && (
-                      <p className="text-slate-500 text-[11px] mt-1 italic">Remarks: {l.reviewComments}</p>
-                    )}
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Active Complaints</h2>
-              <Link href="/dashboard/complaints" className="text-xs text-teal-600 hover:underline font-semibold">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <div className="flex items-center justify-between mb-3.5">
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Active Complaints</h2>
+              <Link href="/dashboard/complaints" className="text-xs text-rose-500 hover:underline font-semibold">
                 Submit New
               </Link>
             </div>
             {complaints.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">No active grievances filed.</p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {complaints.slice(0, 3).map((c: any) => (
-                  <div key={c.id} className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+                  <div key={c.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-slate-900">{c.title}</span>
                       <span
@@ -332,7 +337,6 @@ export default function DashboardPage() {
                       </span>
                     </div>
                     <p className="text-slate-600 mt-1 line-clamp-1">{c.description}</p>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Category: {c.category}</span>
                   </div>
                 ))}
               </div>
@@ -344,172 +348,259 @@ export default function DashboardPage() {
   }
 
   /* ========================================================================= */
-  /* WARDEN & ADMINISTRATOR DASHBOARDS                                         */
+  /* WARDEN & ADMINISTRATOR — MODERN BENTO COMMAND HUD FORMAT                  */
   /* ========================================================================= */
   const isAdmin = currentUser.role === 'ADMIN';
+  const totalQueue = (stats?.pendingLeaves || 0) + (stats?.openComplaints || 0) + (stats?.pendingMaintenance || 0);
+  const occPct = stats?.occupancyPercentage || 0;
 
   return (
-    <div className="space-y-6">
-      {/* Obsidian + Chrome + Laser Crimson Hero Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0A0A0C] via-[#121217] to-[#20060D] border border-[#E2E8F0]/20 p-5 sm:p-6 shadow-xl text-white">
-        <div className="absolute -right-10 -top-10 w-56 h-56 rounded-full bg-[#FF003C]/20 blur-3xl pointer-events-none" />
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-[#FF003C] text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
-              {isAdmin ? 'System Administration Command' : 'Warden Scoped Block Command'}
-            </span>
-            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mt-1">
-              {isAdmin ? 'Hostel Executive Overview' : 'Assigned Block Management'}
-            </h1>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Live database monitoring of rooms, bed availability, financial dues, and workflow queues.
-            </p>
+    <div className="space-y-5">
+      {/* Compact Command Header + Quick Actions */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#FF003C]">
+            <span className="w-2 h-2 rounded-full bg-[#FF003C] animate-pulse shadow-[0_0_8px_#FF003C]" />
+            <span>{isAdmin ? 'Live Command HUD' : 'Warden Scoped HUD'}</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href="/dashboard/allocations"
-              className="px-4 py-2 bg-gradient-to-r from-[#FF003C] to-[#B9002B] hover:brightness-110 text-white text-xs font-bold rounded-xl shadow-lg shadow-[#FF003C]/30 flex items-center gap-1.5 transition"
-            >
-              <CheckSquare className="w-3.5 h-3.5" />
-              <span>Allocate Bed</span>
-            </Link>
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+            {isAdmin ? 'Hostel Control Center' : 'Assigned Block Operations'}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/dashboard/structure"
+            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#FF003C]/50 text-xs font-bold text-slate-800 flex items-center gap-1.5 transition"
+          >
+            <Building2 className="w-3.5 h-3.5 text-[#FF003C]" />
+            <span>Structure Setup</span>
+          </Link>
+          <Link
+            href="/dashboard/allocations"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition"
+          >
+            <CheckSquare className="w-3.5 h-3.5" />
+            <span>Allocate Bed</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* 12-Col Telemetry Bento Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Main Telemetry Capacity Bento Card (Col 1-8) */}
+        <div className="lg:col-span-8 rounded-2xl bg-gradient-to-br from-[#0A0A0C] via-[#121218] to-[#20060D] border border-[#E2E8F0]/20 p-5 sm:p-6 text-white shadow-xl flex flex-col justify-between gap-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-widest text-[#E2E8F0]/60 block">
+                Real-Time Accommodation Utilization
+              </span>
+              <div className="flex items-baseline gap-2.5 mt-1">
+                <span className="text-3xl sm:text-4xl font-extrabold tabular-nums text-white">{occPct}%</span>
+                <span className="text-xs text-[#FF003C] font-semibold">
+                  {stats?.occupiedBeds || 0} of {stats?.totalBeds || 0} beds active
+                </span>
+              </div>
+            </div>
             <Link
               href="/dashboard/availability"
-              className="px-4 py-2 bg-[#E2E8F0]/10 hover:bg-[#E2E8F0]/20 border border-[#E2E8F0]/30 text-[#E2E8F0] text-xs font-bold rounded-xl flex items-center gap-1.5 transition"
+              className="self-start px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-[#E2E8F0] transition"
             >
-              <Grid3X3 className="w-3.5 h-3.5" />
-              <span>Bed Grid</span>
+              Open Bed Matrix &rarr;
             </Link>
           </div>
-        </div>
-      </div>
 
-      {/* Primary KPI Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Residents */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-[#FF003C] shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Registered Residents</span>
-            <div className="p-2 rounded-lg bg-[#FF003C]/15 text-[#FF003C]">
-              <Users className="w-4 h-4" />
-            </div>
+          {/* Slim Laser Crimson Progress Track */}
+          <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#FF003C] to-rose-400 transition-all duration-500 shadow-[0_0_12px_#FF003C]"
+              style={{ width: `${Math.min(100, occPct)}%` }}
+            />
           </div>
-          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{stats?.totalResidents || 0}</p>
-          <Link href="/dashboard/residents" className="inline-flex items-center gap-1 text-[11px] text-rose-500 font-semibold mt-2 hover:underline">
-            <span>Manage residents</span>
-            <ArrowUpRight className="w-3 h-3" />
-          </Link>
-        </div>
 
-        {/* Occupancy Rate */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-slate-300 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Hostel Occupancy</span>
-            <div className="p-2 rounded-lg bg-slate-200/15 text-slate-300">
-              <Activity className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-3xl font-extrabold text-slate-900 tabular-nums">{stats?.occupancyPercentage || 0}%</p>
-          <p className="text-xs text-slate-500 mt-1.5 tabular-nums">
-            {stats?.occupiedBeds} occupied / {stats?.totalBeds} total beds
-          </p>
-        </div>
-
-        {/* Available Beds */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Available Beds</span>
-            <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-400">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <p className="text-3xl font-extrabold text-emerald-600 tabular-nums">{stats?.availableBeds || 0}</p>
-          <Link href="/dashboard/availability" className="inline-flex items-center gap-1 text-[11px] text-teal-600 font-semibold mt-2 hover:underline">
-            <span>Inspect free beds</span>
-            <ArrowUpRight className="w-3 h-3" />
-          </Link>
-        </div>
-
-        {/* Fee Collection Status */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 shadow-sm flex items-center justify-between gap-2">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block mb-1">Pending Action</span>
-            <div className="flex items-baseline gap-1.5">
-              <p className="text-3xl font-extrabold text-amber-600 tabular-nums">
-                {(stats?.pendingLeaves || 0) + (stats?.openComplaints || 0) + (stats?.pendingMaintenance || 0)}
-              </p>
-              <span className="text-xs text-slate-500">items</span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {stats?.pendingLeaves} leave &bull; {stats?.openComplaints} comp &bull; {stats?.pendingMaintenance} repair
-            </p>
-          </div>
-          <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-400 self-start">
-            <AlertTriangle className="w-5 h-5" />
-          </div>
-        </div>
-      </div>
-
-      {/* Admin Vibrant Dark Gradient Highlight Row */}
-      {isAdmin && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link
-            href="/dashboard/users"
-            className="group p-5 rounded-2xl bg-gradient-to-br from-violet-950/90 via-[#151238] to-slate-900 border border-violet-500/40 hover:border-violet-400 text-white shadow-lg transition"
-          >
-            <div className="flex items-center justify-between text-violet-300 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">User Accounts & Logins</span>
-              <Shield className="w-5 h-5 text-violet-400 group-hover:scale-110 transition" />
-            </div>
-            <p className="text-2xl font-extrabold tabular-nums">{stats?.totalUsers || 0}</p>
-            <p className="text-xs text-slate-300 mt-1">
-              {stats?.totalWardens} Wardens &bull; Bulk Student Provisioning &rarr;
-            </p>
-          </Link>
-
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/90 via-[#0d2729] to-slate-900 border border-emerald-500/40 text-white shadow-lg flex items-center justify-between gap-3">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300 block mb-1">
-                Fee Collection Rate
+          {/* 4 Inline Compact Metrics Inside One Unified Card */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10">
+            <Link href="/dashboard/residents" className="group">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Residents</span>
+              <span className="text-xl font-extrabold text-white group-hover:text-[#FF003C] tabular-nums transition">
+                {stats?.totalResidents || 0}
               </span>
-              <p className="text-xl font-extrabold tabular-nums">{formatCurrency(stats?.feeTotalPaid || 0)}</p>
-              <p className="text-[11px] text-slate-300 mt-0.5">
+            </Link>
+            <div>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Occupied</span>
+              <span className="text-xl font-extrabold text-[#FF003C] tabular-nums">{stats?.occupiedBeds || 0}</span>
+            </div>
+            <Link href="/dashboard/availability" className="group">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Free Beds</span>
+              <span className="text-xl font-extrabold text-emerald-400 group-hover:underline tabular-nums">
+                {stats?.availableBeds || 0}
+              </span>
+            </Link>
+            <div>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Total Capacity</span>
+              <span className="text-xl font-extrabold text-[#E2E8F0] tabular-nums">{stats?.totalBeds || 0}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Financial & Action Queue Bento Card (Col 9-12) */}
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+                Fee Collection
+              </span>
+              <p className="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">
+                {formatCurrency(stats?.feeTotalPaid || 0)}
+              </p>
+              <p className="text-[11px] text-slate-500">
                 of {formatCurrency(stats?.feeTotalBilled || 0)} billed
               </p>
             </div>
             <FeeCollectionRing paid={stats?.feeTotalPaid || 0} total={stats?.feeTotalBilled || 0} />
           </div>
 
-          <Link
-            href="/dashboard/reports"
-            className="group p-5 rounded-2xl bg-gradient-to-br from-cyan-950/90 via-[#0b233a] to-slate-900 border border-cyan-500/40 hover:border-cyan-400 text-white shadow-lg transition"
-          >
-            <div className="flex items-center justify-between text-cyan-300 mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider">Analytics & CSV Center</span>
-              <FileBarChart className="w-5 h-5 text-cyan-400 group-hover:scale-110 transition" />
+          <div className="pt-3 border-t border-slate-200 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold text-slate-800 uppercase tracking-wider text-[10px]">
+                Pending Action Queue
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold text-[10px]">
+                {totalQueue} items
+              </span>
             </div>
-            <p className="text-2xl font-extrabold">10 Live Reports</p>
-            <p className="text-xs text-cyan-300 mt-1 font-semibold">
-              Inspect financials & export datasets &rarr;
-            </p>
-          </Link>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <Link
+                href="/dashboard/leave"
+                className="p-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#FF003C]/50 transition"
+              >
+                <span className="block text-sm font-extrabold text-slate-900 tabular-nums">
+                  {stats?.pendingLeaves || 0}
+                </span>
+                <span className="text-[10px] text-slate-500">Passes</span>
+              </Link>
+              <Link
+                href="/dashboard/complaints"
+                className="p-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#FF003C]/50 transition"
+              >
+                <span className="block text-sm font-extrabold text-slate-900 tabular-nums">
+                  {stats?.openComplaints || 0}
+                </span>
+                <span className="text-[10px] text-slate-500">Issues</span>
+              </Link>
+              <Link
+                href="/dashboard/maintenance"
+                className="p-2 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#FF003C]/50 transition"
+              >
+                <span className="block text-sm font-extrabold text-slate-900 tabular-nums">
+                  {stats?.pendingMaintenance || 0}
+                </span>
+                <span className="text-[10px] text-slate-500">Repairs</span>
+              </Link>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
 
-      {/* Interactive SVG Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Bed Status Donut Chart */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-                Live Bed Status Distribution
-              </h2>
-              <p className="text-[11px] text-slate-500">Hover any segment or legend row to inspect counts</p>
+      {/* Unified Obsidian Quick Workspace Modules (Replaces old multi-color row) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <Link
+          href="/dashboard/residents"
+          className="group bg-white p-4 rounded-2xl border border-slate-200 hover:border-[#FF003C]/60 transition flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-[#FF003C]/12 text-[#FF003C]">
+              <Users className="w-4 h-4" />
             </div>
-            <Link href="/dashboard/availability" className="text-xs text-teal-600 font-semibold hover:underline">
-              Open Bed Matrix &rarr;
+            <div>
+              <p className="text-xs font-bold text-slate-900">Students Directory</p>
+              <p className="text-[11px] text-slate-500">Building &amp; block roster</p>
+            </div>
+          </div>
+          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#FF003C] transition" />
+        </Link>
+
+        <Link
+          href="/dashboard/fees"
+          className="group bg-white p-4 rounded-2xl border border-slate-200 hover:border-[#FF003C]/60 transition flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-slate-200/20 text-slate-400">
+              <CreditCard className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-900">Fee Ledger &amp; Receipts</p>
+              <p className="text-[11px] text-slate-500">Dues &amp; payments</p>
+            </div>
+          </div>
+          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#FF003C] transition" />
+        </Link>
+
+        {isAdmin ? (
+          <Link
+            href="/dashboard/users"
+            className="group bg-white p-4 rounded-2xl border border-slate-200 hover:border-[#FF003C]/60 transition flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-[#FF003C]/12 text-[#FF003C]">
+                <Shield className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-900">Warden Block Scope</p>
+                <p className="text-[11px] text-slate-500">
+                  {stats?.totalWardens || 0} Wardens &bull; {stats?.totalUsers || 0} Users
+                </p>
+              </div>
+            </div>
+            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#FF003C] transition" />
+          </Link>
+        ) : (
+          <Link
+            href="/dashboard/leave"
+            className="group bg-white p-4 rounded-2xl border border-slate-200 hover:border-[#FF003C]/60 transition flex items-center justify-between"
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-[#FF003C]/12 text-[#FF003C]">
+                <CalendarDays className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-900">Home &amp; Day Passes</p>
+                <p className="text-[11px] text-slate-500">Approve student passes</p>
+              </div>
+            </div>
+            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#FF003C] transition" />
+          </Link>
+        )}
+
+        <Link
+          href="/dashboard/reports"
+          className="group bg-white p-4 rounded-2xl border border-slate-200 hover:border-[#FF003C]/60 transition flex items-center justify-between"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-slate-200/20 text-slate-300">
+              <FileBarChart className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-900">10 Live Reports</p>
+              <p className="text-[11px] text-slate-500">Analytics &amp; CSV exports</p>
+            </div>
+          </div>
+          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#FF003C] transition" />
+        </Link>
+      </div>
+
+      {/* Charts Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                Bed Status Distribution
+              </h2>
+              <p className="text-[11px] text-slate-500">Hover any segment to inspect</p>
+            </div>
+            <Link href="/dashboard/availability" className="text-xs text-rose-500 font-semibold hover:underline">
+              Bed Matrix &rarr;
             </Link>
           </div>
           <OccupancyDonutChart
@@ -521,16 +612,15 @@ export default function DashboardPage() {
           />
         </div>
 
-        {/* Block Capacity Grouped Bar Chart */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
+              <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
                 Block Capacity Comparison
               </h2>
-              <p className="text-[11px] text-slate-500">Occupied vs free beds across residential wings</p>
+              <p className="text-[11px] text-slate-500">Occupied vs free across blocks</p>
             </div>
-            <Link href="/dashboard/structure" className="text-xs text-teal-600 font-semibold hover:underline">
+            <Link href="/dashboard/structure" className="text-xs text-rose-500 font-semibold hover:underline">
               Structure &rarr;
             </Link>
           </div>
@@ -538,39 +628,35 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Recent Audit Activities */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+      {/* Live Timeline Activity Stream */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">
-            Recent System Activities
+          <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+            Recent System Timeline
           </h2>
-          <Link href="/dashboard/audit" className="text-xs text-teal-600 font-semibold hover:underline">
-            View Full Audit Trail &rarr;
+          <Link href="/dashboard/audit" className="text-xs text-rose-500 font-semibold hover:underline">
+            Full Audit Log &rarr;
           </Link>
         </div>
         {recentActivities.length === 0 ? (
           <p className="text-xs text-slate-500 py-6 text-center">No recent administrative actions recorded.</p>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             {recentActivities.map((act) => (
               <div
                 key={act.id}
-                className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex items-start justify-between text-xs hover:border-cyan-500/40 transition"
+                className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs hover:border-[#FF003C]/40 transition"
               >
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-cyan-500/15 text-cyan-500 mt-0.5">
-                    <Clock className="w-3.5 h-3.5" />
-                  </div>
-                  <div>
-                    <p className="font-bold text-slate-900">
-                      {act.action} &bull; <span className="text-indigo-500 dark:text-indigo-300 font-semibold">{act.entityType}</span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#FF003C] flex-shrink-0 shadow-[0_0_6px_#FF003C]" />
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-900 truncate">
+                      {act.action} &bull; <span className="text-slate-500 font-semibold">{act.entityType}</span>
                     </p>
-                    <p className="text-slate-500 text-[11px] mt-0.5">
-                      Performed by <span className="font-semibold text-slate-700">{act.username}</span>
-                    </p>
+                    <p className="text-slate-500 text-[11px] truncate">by {act.username}</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap">
+                <span className="text-[10px] font-mono text-slate-400 whitespace-nowrap ml-2">
                   {new Date(act.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                 </span>
               </div>

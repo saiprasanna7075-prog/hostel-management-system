@@ -73,6 +73,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [commandQuery, setCommandQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     // Sync initial theme from DOM
@@ -209,10 +210,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#060913] flex items-center justify-center">
+      <div className="min-h-screen bg-[#0A0A0C] flex items-center justify-center">
         <div className="text-center">
-          <div className="w-10 h-10 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto mb-3 shadow-lg shadow-cyan-500/20" />
-          <p className="text-sm font-medium text-slate-300">Initializing Hostel MS Command Center...</p>
+          <div className="w-10 h-10 border-4 border-[#FF003C] border-t-transparent rounded-full animate-spin mx-auto mb-3 shadow-lg shadow-[#FF003C]/20" />
+          <p className="text-sm font-medium text-[#E2E8F0]">Initializing Hostel MS Command Center...</p>
         </div>
       </div>
     );
@@ -222,127 +223,136 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   const navItems = [
     {
-      label: 'Dashboard',
+      label: 'Command Overview',
       href: '/dashboard',
       icon: LayoutDashboard,
-      color: 'text-cyan-400',
+      group: 'CORE',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Choose Block & Room',
       href: '/dashboard/choose-block',
       icon: Building2,
-      color: 'text-rose-400',
+      group: 'HOUSING',
       roles: ['RESIDENT'],
     },
     {
       label: 'Block Mates',
       href: '/dashboard/block-mates',
       icon: Users,
-      color: 'text-slate-200',
+      group: 'HOUSING',
       roles: ['RESIDENT'],
     },
     {
       label: 'Residents',
       href: '/dashboard/residents',
       icon: Users,
-      color: 'text-indigo-400',
+      group: 'HOUSING',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
-      label: 'Hostel Structure',
+      label: 'Buildings & Blocks',
       href: '/dashboard/structure',
       icon: Building2,
-      color: 'text-violet-400',
+      group: 'HOUSING',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Bed Availability',
       href: '/dashboard/availability',
       icon: Grid3X3,
-      color: 'text-emerald-400',
+      group: 'HOUSING',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Bed Allocations',
       href: '/dashboard/allocations',
       icon: CheckSquare,
-      color: 'text-teal-400',
+      group: 'HOUSING',
       roles: ['ADMIN', 'WARDEN'],
+    },
+    {
+      label: 'Home & Day Passes',
+      href: '/dashboard/leave',
+      icon: CalendarDays,
+      group: 'SERVICES',
+      roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Fee Management',
       href: '/dashboard/fees',
       icon: CreditCard,
-      color: 'text-amber-400',
-      roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
-    },
-    {
-      label: 'Leave Requests',
-      href: '/dashboard/leave',
-      icon: CalendarDays,
-      color: 'text-sky-400',
+      group: 'SERVICES',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Complaints',
       href: '/dashboard/complaints',
       icon: MessageSquareWarning,
-      color: 'text-rose-400',
+      group: 'SERVICES',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Maintenance',
       href: '/dashboard/maintenance',
       icon: Wrench,
-      color: 'text-orange-400',
+      group: 'SERVICES',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
     {
       label: 'Visitor Records',
       href: '/dashboard/visitors',
       icon: UserCheck,
-      color: 'text-lime-400',
+      group: 'SERVICES',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
-      label: 'Search Records',
-      href: '/dashboard/search',
-      icon: Search,
-      color: 'text-cyan-300',
+      label: 'Users & Wardens',
+      href: '/dashboard/users',
+      icon: Shield,
+      group: 'ADMIN',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
-      label: 'Reports & Analytics',
+      label: 'Reports & CSV',
       href: '/dashboard/reports',
       icon: FileBarChart,
-      color: 'text-fuchsia-400',
+      group: 'ADMIN',
+      roles: ['ADMIN', 'WARDEN'],
+    },
+    {
+      label: 'Global Search',
+      href: '/dashboard/search',
+      icon: Search,
+      group: 'ADMIN',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Audit Trail',
       href: '/dashboard/audit',
       icon: History,
-      color: 'text-purple-400',
-      roles: ['ADMIN', 'WARDEN'],
-    },
-    {
-      label: 'User Accounts',
-      href: '/dashboard/users',
-      icon: Shield,
-      color: 'text-pink-400',
+      group: 'ADMIN',
       roles: ['ADMIN', 'WARDEN'],
     },
     {
       label: 'Settings',
       href: '/dashboard/settings',
       icon: Settings,
-      color: 'text-teal-300',
+      group: 'ADMIN',
       roles: ['ADMIN', 'WARDEN', 'RESIDENT'],
     },
   ];
 
   const allowedNavItems = navItems.filter((item) => item.roles.includes(user.role));
+  const navGroups = [
+    { key: 'HOUSING', title: 'Accommodation' },
+    { key: 'SERVICES', title: 'Campus Services' },
+    { key: 'ADMIN', title: user.role === 'RESIDENT' ? 'Account' : 'System & Reports' },
+  ];
+
+  const toggleGroup = (key: string) => {
+    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
   const isStaff = user.role === 'ADMIN' || user.role === 'WARDEN';
   const isRouteAllowed =
     isStaff ||
@@ -460,30 +470,79 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </div>
 
-        {/* Navigation Items */}
-        <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-          {allowedNavItems.map((item) => {
-            const Icon = item.icon;
-            const isActive =
-              item.href === '/dashboard'
-                ? pathname === '/dashboard'
-                : pathname === item.href || pathname.startsWith(item.href + '/');
+        {/* Categorized Modern Navigation */}
+        <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
+          {/* Pinned Overview Link */}
+          {allowedNavItems
+            .filter((i) => i.group === 'CORE')
+            .map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === '/dashboard';
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                    isActive
+                      ? 'bg-gradient-to-r from-[#FF003C]/25 via-[#FF003C]/10 to-transparent text-white border border-[#FF003C]/50 shadow-[0_0_20px_-6px_rgba(255,0,60,0.55)]'
+                      : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
+                  <span className="flex-1 truncate">{item.label}</span>
+                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FF003C] shadow-[0_0_8px_#FF003C]" />}
+                </Link>
+              );
+            })}
+
+          {/* Grouped Collapsible Sections */}
+          {navGroups.map((group) => {
+            const groupItems = allowedNavItems.filter((i) => i.group === group.key);
+            if (groupItems.length === 0) return null;
+            const hasActiveChild = groupItems.some(
+              (item) => pathname === item.href || pathname.startsWith(item.href + '/')
+            );
+            const isCollapsed = Boolean(collapsedGroups[group.key]) && !hasActiveChild;
 
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-gradient-to-r from-[#FF003C]/25 via-[#FF003C]/10 to-transparent text-white border border-[#FF003C]/50 shadow-[0_0_20px_-6px_rgba(255,0,60,0.55)]'
-                    : 'text-slate-400 hover:bg-white/5 hover:text-[#E2E8F0] border border-transparent'
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
-                <span className="flex-1 truncate">{item.label}</span>
-                {isActive && <ChevronRight className="w-3.5 h-3.5 text-[#FF003C]" />}
-              </Link>
+              <div key={group.key} className="space-y-1">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.key)}
+                  className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-[#E2E8F0] transition"
+                >
+                  <span>{group.title}</span>
+                  <ChevronDown
+                    className={`w-3 h-3 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
+                  />
+                </button>
+
+                {!isCollapsed && (
+                  <div className="space-y-0.5">
+                    {groupItems.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
+                            isActive
+                              ? 'bg-gradient-to-r from-[#FF003C]/22 via-[#FF003C]/8 to-transparent text-white border border-[#FF003C]/45'
+                              : 'text-slate-400 hover:bg-white/5 hover:text-[#E2E8F0] border border-transparent'
+                          }`}
+                        >
+                          <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
+                          <span className="flex-1 truncate">{item.label}</span>
+                          {isActive && <ChevronRight className="w-3.5 h-3.5 text-[#FF003C]" />}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
@@ -778,10 +837,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       setShowCommandPalette(false);
                       router.push(item.href);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:bg-cyan-500/15 hover:text-cyan-200 transition text-left"
+                    className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-[#E2E8F0] hover:bg-[#FF003C]/15 hover:text-white transition text-left"
                   >
                     <div className="flex items-center gap-3">
-                      <Icon className={`w-4 h-4 ${item.color}`} />
+                      <Icon className="w-4 h-4 text-[#FF003C]" />
                       <span>{item.label}</span>
                     </div>
                     <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
@@ -794,7 +853,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     setShowCommandPalette(false);
                     router.push(`/dashboard/search?q=${encodeURIComponent(commandQuery.trim())}`);
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 transition text-left mt-1"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-[#FF003C]/10 border border-[#FF003C]/35 hover:bg-[#FF003C]/20 transition text-left mt-1"
                 >
                   <span>Search database for &quot;{commandQuery}&quot;</span>
                   <Search className="w-3.5 h-3.5" />
