@@ -504,7 +504,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <aside
           aria-label="Primary Sidebar Navigation"
-          className="sticky top-3 h-[calc(100vh-1.5rem)] w-full rounded-2xl bg-[#111115] border border-[#27272A] flex flex-col justify-between shadow-[0_12px_40px_-15px_rgba(0,0,0,0.75)] overflow-visible"
+          className="sticky top-3 z-40 h-[calc(100vh-1.5rem)] w-full rounded-2xl bg-[#111115] border border-[#27272A] flex flex-col justify-between shadow-[0_12px_40px_-15px_rgba(0,0,0,0.75)] overflow-visible"
         >
           {/* Top: Minimal Branding + Collapse Toggle */}
           <div className="p-3 pb-2 space-y-3">
@@ -828,7 +828,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* ===================================================================== */}
       <div className="flex-1 flex flex-col min-w-0 max-w-full">
         {/* Clean Minimal SaaS Top Utility Header */}
-        <header className="sticky top-0 z-30 h-14 px-4 sm:px-6 lg:px-8 border-b border-slate-200 dark:border-[#27272A] bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-20 h-14 px-4 sm:px-6 lg:px-8 border-b border-slate-200 dark:border-[#27272A] bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
