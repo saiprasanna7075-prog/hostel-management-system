@@ -73,6 +73,23 @@ export async function registerResident(
     };
   }
 
+  if (data.createUserAccount !== false) {
+    const candidateUsername = data.studentId.trim().toLowerCase();
+    const candidateEmail = data.email.trim().toLowerCase();
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [{ username: candidateUsername }, { email: candidateEmail }],
+      },
+    });
+    if (existingUser) {
+      return {
+        success: false,
+        code: 'ERR_DUPLICATE',
+        message: `A user login account with username '${candidateUsername}' or email '${candidateEmail}' already exists.`,
+      };
+    }
+  }
+
   // Transaction to create resident and optional user account
   const result = await prisma.$transaction(async (tx) => {
     const resident = await tx.resident.create({

@@ -103,8 +103,14 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(result, { status: 201 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Create user API error:', error);
+    if (error?.code === 'P2002') {
+      return NextResponse.json(
+        { success: false, code: 'ERR_DUPLICATE', message: 'A user with that username, email, or resident profile already exists.' },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ success: false, message: 'Internal server error' }, { status: 500 });
   }
 }

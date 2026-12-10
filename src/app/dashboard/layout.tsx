@@ -93,15 +93,59 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   const loadNotifications = useCallback(() => {
-    fetch('/api/notifications')
-      .then((res) => res.json())
+    fetch('/api/notifications', { credentials: 'include', cache: 'no-store' })
+      .then((res) => {
+        if (res.status === 401) {
+          window.location.assign('/login?expired=1');
+          return null;
+        }
+        return res.json();
+      })
       .then((data) => {
-        if (data.success) {
+        if (data && data.success) {
           setNotifications(data.notifications || []);
           setUnreadCount(data.unreadCount || 0);
         }
       })
       .catch(() => {});
+  }, []);
+
+  // Global 401 session-expiry guard & live tab focus re-check
+  useEffect(() => {
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const response = await originalFetch(input, init);
+      const url = typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (
+        response.status === 401 &&
+        url.includes('/api/') &&
+        !url.includes('/api/auth/login') &&
+        !url.includes('/api/auth/activate-student')
+      ) {
+        window.location.assign('/login?expired=1');
+      }
+      return response;
+    };
+
+    const recheckSession = () => {
+      if (document.visibilityState === 'hidden') return;
+      originalFetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
+        .then((r) => {
+          if (r.status === 401) {
+            window.location.assign('/login?expired=1');
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('focus', recheckSession);
+    document.addEventListener('visibilitychange', recheckSession);
+
+    return () => {
+      window.fetch = originalFetch;
+      window.removeEventListener('focus', recheckSession);
+      document.removeEventListener('visibilitychange', recheckSession);
+    };
   }, []);
 
   // Hydrate theme, persisted sidebar state, responsive tablet rail detection, and user session

@@ -191,19 +191,25 @@ export default function HostelStructurePage() {
           <button
             type="button"
             onClick={() => {
+              const firstFloorId = allBlocks.flatMap((b: any) => b.floors || [])[0]?.id || '';
               setActiveModal('ROOM');
-              setModalData({ capacity: 2, roomType: 'DOUBLE' });
+              setModalData({ floorId: firstFloorId, capacity: 2, roomType: 'DOUBLE' });
               setError(null);
             }}
-            className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
+            disabled={!allBlocks.some((b: any) => (b.floors || []).length > 0)}
+            className="px-3 py-1.5 bg-teal-600 hover:bg-teal-500 disabled:opacity-45 text-white text-xs font-semibold rounded-lg flex items-center gap-1.5 transition"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Room</span>
           </button>
           <button
             type="button"
-            onClick={() => openBedModal()}
-            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 flex items-center gap-1.5 transition"
+            onClick={() => {
+              const firstRoomId = allBlocks.flatMap((b: any) => (b.floors || []).flatMap((f: any) => f.rooms || []))[0]?.id || '';
+              openBedModal(firstRoomId);
+            }}
+            disabled={!allBlocks.some((b: any) => (b.floors || []).some((f: any) => (f.rooms || []).length > 0))}
+            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-45 text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 flex items-center gap-1.5 transition"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Bed(s)</span>

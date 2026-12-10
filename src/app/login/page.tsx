@@ -46,6 +46,19 @@ export default function LoginPage() {
   const [error, setError] = useState<{ code?: string; message?: string } | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('expired') === '1') {
+        setEnteredPortal(true);
+        setError({
+          code: 'SESSION_EXPIRED',
+          message: 'Your session expired or was signed out. Please sign in again to continue.',
+        });
+      }
+    }
+  }, []);
+
   const handleBoardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - rect.left) / rect.width;

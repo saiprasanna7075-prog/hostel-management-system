@@ -31,6 +31,21 @@ export async function createUser(
     return { success: false, code: 'ERR_DUPLICATE', message: 'Username already in use' };
   }
 
+  const normalizedEmail = data.email ? data.email.trim().toLowerCase() : null;
+  if (normalizedEmail) {
+    const existingEmail = await prisma.user.findUnique({ where: { email: normalizedEmail } });
+    if (existingEmail) {
+      return { success: false, code: 'ERR_DUPLICATE', message: `Email '${normalizedEmail}' is already linked to another login` };
+    }
+  }
+
+  if (data.residentId) {
+    const existingResidentUser = await prisma.user.findUnique({ where: { residentId: data.residentId } });
+    if (existingResidentUser) {
+      return { success: false, code: 'ERR_DUPLICATE', message: 'This resident already has a login account' };
+    }
+  }
+
   const passwordHash = await hashPassword(data.password);
   const user = await prisma.user.create({
     data: {
@@ -38,7 +53,7 @@ export async function createUser(
       passwordHash,
       role: data.role,
       name: data.name.trim(),
-      email: data.email ? data.email.trim() : null,
+      email: normalizedEmail,
       phone: data.phone ? data.phone.trim() : null,
       residentId: data.residentId || null,
       status: 'ACTIVE',

@@ -8,14 +8,27 @@ export async function saveHostel(
   if (staff.role !== 'ADMIN' && staff.role !== 'WARDEN') {
     return { success: false, code: 'DENIED', message: 'Unauthorized' };
   }
-  if (!data.name || !data.code) {
+  if (!data.name?.trim() || !data.code?.trim()) {
     return { success: false, code: 'ERR_MANDATORY', message: 'Hostel name and code are mandatory' };
+  }
+
+  const normalizedName = data.name.trim();
+  const normalizedCode = data.code.trim().toUpperCase();
+  const duplicateHostel = await prisma.hostel.findFirst({
+    where: { OR: [{ name: normalizedName }, { code: normalizedCode }] },
+  });
+  if (duplicateHostel) {
+    return {
+      success: false,
+      code: 'ERR_DUPLICATE',
+      message: `Building '${normalizedName}' or code '${normalizedCode}' already exists.`,
+    };
   }
 
   const hostel = await prisma.hostel.create({
     data: {
-      name: data.name.trim(),
-      code: data.code.trim().toUpperCase(),
+      name: normalizedName,
+      code: normalizedCode,
       description: data.description,
       address: data.address,
     },
@@ -40,15 +53,31 @@ export async function saveBlock(
   if (staff.role !== 'ADMIN' && staff.role !== 'WARDEN') {
     return { success: false, code: 'DENIED', message: 'Unauthorized' };
   }
-  if (!data.hostelId || !data.name || !data.code) {
-    return { success: false, code: 'ERR_MANDATORY', message: 'Hostel ID, block name and code are mandatory' };
+  if (!data.hostelId || !data.name?.trim() || !data.code?.trim()) {
+    return { success: false, code: 'ERR_MANDATORY', message: 'Building, block name and code are mandatory' };
+  }
+
+  const normalizedName = data.name.trim();
+  const normalizedCode = data.code.trim().toUpperCase();
+  const duplicateBlock = await prisma.block.findFirst({
+    where: {
+      hostelId: data.hostelId,
+      OR: [{ name: normalizedName }, { code: normalizedCode }],
+    },
+  });
+  if (duplicateBlock) {
+    return {
+      success: false,
+      code: 'ERR_DUPLICATE',
+      message: `Block '${normalizedName}' or code '${normalizedCode}' already exists in this building.`,
+    };
   }
 
   const block = await prisma.block.create({
     data: {
       hostelId: data.hostelId,
-      name: data.name.trim(),
-      code: data.code.trim().toUpperCase(),
+      name: normalizedName,
+      code: normalizedCode,
       gender: data.gender || 'COED',
       description: data.description,
     },
@@ -73,13 +102,37 @@ export async function saveFloor(
   if (staff.role !== 'ADMIN' && staff.role !== 'WARDEN') {
     return { success: false, code: 'DENIED', message: 'Unauthorized' };
   }
+  const floorNumber = Number(data.floorNumber);
+  if (!data.blockId || !data.name?.trim() || !Number.isInteger(floorNumber)) {
+    return { success: false, code: 'ERR_MANDATORY', message: 'Block, valid floor number, and floor name are mandatory' };
+  }
+
+  const existingFloor = await prisma.floor.findFirst({
+    where: { blockId: data.blockId, floorNumber },
+  });
+  if (existingFloor) {
+    return {
+      success: false,
+      code: 'ERR_DUPLICATE',
+      message: `Floor ${floorNumber} already exists in this block.`,
+    };
+  }
 
   const floor = await prisma.floor.create({
     data: {
       blockId: data.blockId,
-      floorNumber: data.floorNumber,
+      floorNumber,
       name: data.name.trim(),
     },
+  });
+
+  await auditLog({
+    userId: staff.userId,
+    username: staff.username,
+    action: 'CREATE_FLOOR',
+    entityType: 'Floor',
+    entityId: floor.id,
+    newValue: floor,
   });
 
   return { success: true, code: 'SUCCESS', floor };

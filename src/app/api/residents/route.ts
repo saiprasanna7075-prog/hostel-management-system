@@ -60,8 +60,18 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(result, { status: 201 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Resident registration API error:', error);
+    if (error?.code === 'P2002') {
+      return NextResponse.json(
+        {
+          success: false,
+          code: 'ERR_DUPLICATE',
+          message: 'A resident or user login with this Roll Number or Email already exists.',
+        },
+        { status: 409 }
+      );
+    }
     return NextResponse.json({ success: false, message: 'Internal server error' }, { status: 500 });
   }
 }
