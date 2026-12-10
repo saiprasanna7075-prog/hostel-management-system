@@ -21,9 +21,75 @@ import {
   ArrowRight,
   DoorOpen,
   LayoutGrid,
+  ShieldCheck,
+  type LucideIcon,
 } from 'lucide-react';
-import { formatCurrency, formatDate } from '@/lib/utils';
-import { FeeCollectionRing } from '@/components/Charts';
+import { formatCurrency } from '@/lib/utils';
+
+type Tone = 'rose' | 'indigo' | 'emerald' | 'amber' | 'slate';
+
+const TONE_ICON_BOX: Record<Tone, string> = {
+  rose: 'bg-[#F43F5E]/15 border-[#F43F5E]/25 text-[#F43F5E]',
+  indigo: 'bg-indigo-500/15 border-indigo-500/25 text-indigo-500 dark:text-indigo-400',
+  emerald: 'bg-emerald-500/15 border-emerald-500/25 text-emerald-500 dark:text-emerald-400',
+  amber: 'bg-amber-500/15 border-amber-500/25 text-amber-500 dark:text-amber-400',
+  slate: 'bg-cyan-500/15 border-cyan-500/25 text-cyan-500 dark:text-cyan-400',
+};
+
+const TONE_GLOW: Record<Tone, string> = {
+  rose: 'bg-[#F43F5E]/10',
+  indigo: 'bg-indigo-500/10',
+  emerald: 'bg-emerald-500/10',
+  amber: 'bg-amber-500/10',
+  slate: 'bg-cyan-500/10',
+};
+
+const TONE_CARD_HOVER: Record<Tone, string> = {
+  rose: 'hover:border-[#F43F5E]/40',
+  indigo: 'hover:border-indigo-500/40',
+  emerald: 'hover:border-emerald-500/40',
+  amber: 'hover:border-amber-500/40',
+  slate: 'hover:border-cyan-500/40',
+};
+
+const TONE_ACTION_TILE: Record<Tone, string> = {
+  rose: 'hover:bg-[#F43F5E]/10 hover:border-[#F43F5E]/40',
+  indigo: 'hover:bg-indigo-500/10 hover:border-indigo-500/40',
+  emerald: 'hover:bg-emerald-500/10 hover:border-emerald-500/40',
+  amber: 'hover:bg-amber-500/10 hover:border-amber-500/40',
+  slate: 'hover:bg-cyan-500/10 hover:border-cyan-500/40',
+};
+
+const TONE_BADGE_CIRCLE: Record<Tone, string> = {
+  rose: 'bg-[#F43F5E]/15 text-[#F43F5E] border-[#F43F5E]/25',
+  indigo: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/25',
+  emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
+  amber: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
+  slate: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/25',
+};
+
+const TONE_ALERT_ROW: Record<Tone, { row: string; icon: string }> = {
+  rose: {
+    row: 'bg-[#F43F5E]/10 hover:bg-[#F43F5E]/15 border-[#F43F5E]/25',
+    icon: 'bg-[#F43F5E]/20 text-[#F43F5E]',
+  },
+  amber: {
+    row: 'bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/25',
+    icon: 'bg-amber-500/20 text-amber-500 dark:text-amber-400',
+  },
+  emerald: {
+    row: 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/25',
+    icon: 'bg-emerald-500/20 text-emerald-500 dark:text-emerald-400',
+  },
+  indigo: {
+    row: 'bg-indigo-500/10 hover:bg-indigo-500/15 border-indigo-500/25',
+    icon: 'bg-indigo-500/20 text-indigo-500 dark:text-indigo-400',
+  },
+  slate: {
+    row: 'bg-cyan-500/10 hover:bg-cyan-500/15 border-cyan-500/25',
+    icon: 'bg-cyan-500/20 text-cyan-500 dark:text-cyan-400',
+  },
+};
 
 function getTimeGreeting() {
   const hour = new Date().getHours();
@@ -60,27 +126,35 @@ function parseJsonSafe(raw: unknown): any {
   return null;
 }
 
-function formatAuditEntry(log: any): {
+interface FeedItem {
+  id: string;
   title: string;
   detail: string;
-  tone: 'emerald' | 'slate' | 'rose' | 'indigo' | 'amber';
-  kind: 'resident' | 'bed' | 'complaint' | 'maintenance' | 'leave' | 'fee' | 'default';
-} {
+  tone: Tone;
+  icon: LucideIcon;
+  time: string;
+}
+
+function formatAuditEntry(log: any): FeedItem {
   const parsed = parseJsonSafe(log.newValue);
   const action = String(log.action || '').toUpperCase();
+  const time = formatRelativeTime(log.createdAt);
 
   if (action.includes('RESIDENT')) {
     const name = parsed?.name || parsed?.studentId || log.entityId || 'Resident record';
     return {
+      id: log.id,
       title: action.includes('CREATE') || action.includes('REGISTER') ? 'New resident added' : 'Resident updated',
       detail: typeof name === 'string' ? name : 'Hostel directory',
       tone: 'emerald',
-      kind: 'resident',
+      icon: UserPlus,
+      time,
     };
   }
   if (action.includes('ALLOCAT') || action.includes('CHECK_IN') || action.includes('CHECK_OUT')) {
     const roomLabel = parsed?.bedNumber || parsed?.bedId || '';
     return {
+      id: log.id,
       title: action.includes('CHECK_IN')
         ? 'Resident checked in'
         : action.includes('CHECK_OUT')
@@ -88,30 +162,36 @@ function formatAuditEntry(log: any): {
         : 'Bed allocated',
       detail: roomLabel ? `Bed ${roomLabel}` : log.username || 'Hostel Allocation',
       tone: 'slate',
-      kind: 'bed',
+      icon: BedDouble,
+      time,
     };
   }
   if (action.includes('COMPLAINT')) {
     const title = parsed?.title || parsed?.category || 'Grievance ticket';
     return {
+      id: log.id,
       title: action.includes('UPDATE') ? 'Complaint updated' : 'Complaint raised',
       detail: typeof title === 'string' ? title : 'Support queue',
       tone: 'rose',
-      kind: 'complaint',
+      icon: AlertCircle,
+      time,
     };
   }
   if (action.includes('MAINTENANCE')) {
     const loc = parsed?.location || parsed?.category || 'Facility ticket';
     return {
+      id: log.id,
       title: action.includes('UPDATE') ? 'Maintenance updated' : 'Maintenance request',
       detail: typeof loc === 'string' ? loc : 'Facility ops',
       tone: 'indigo',
-      kind: 'maintenance',
+      icon: Wrench,
+      time,
     };
   }
   if (action.includes('LEAVE')) {
     const passType = parsed?.passType === 'DAY_PASS' ? 'Day Pass' : 'Home Pass';
     return {
+      id: log.id,
       title: action.includes('APPROVED')
         ? `${passType} approved`
         : action.includes('REJECTED')
@@ -119,133 +199,425 @@ function formatAuditEntry(log: any): {
         : `${passType} requested`,
       detail: log.username || 'Leave Registry',
       tone: 'amber',
-      kind: 'leave',
+      icon: CalendarDays,
+      time,
     };
   }
   if (action.includes('FEE') || action.includes('PAYMENT')) {
     return {
+      id: log.id,
       title: action.includes('PAYMENT') ? 'Fee payment recorded' : 'Fee record created',
       detail: parsed?.feeType || log.username || 'Accounts',
       tone: 'emerald',
-      kind: 'fee',
+      icon: CreditCard,
+      time,
     };
   }
-  if (action.includes('WARDEN') || action.includes('BULK') || action.includes('SAVE_')) {
+  if (action.includes('WARDEN') || action.includes('BULK') || action.includes('SAVE_') || action.includes('CREATE_')) {
     return {
+      id: log.id,
       title: action.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()),
       detail: log.entityType || log.username || 'Infrastructure',
       tone: 'indigo',
-      kind: 'bed',
+      icon: Building2,
+      time,
     };
   }
 
   return {
+    id: log.id,
     title: action.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) || 'System event',
     detail: log.username ? `by ${log.username}` : log.entityType || 'Hostel MS',
     tone: 'slate',
-    kind: 'default',
+    icon: Activity,
+    time,
   };
 }
 
-function ActivityIconBadge({ kind, tone }: { kind: string; tone: string }) {
-  const toneClasses: Record<string, string> = {
-    emerald: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/25',
-    slate: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/25',
-    rose: 'bg-[#F43F5E]/15 text-[#F43F5E] border-[#F43F5E]/25',
-    indigo: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/25',
-    amber: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
-  };
-
-  const cls = toneClasses[tone] || toneClasses.slate;
-
+function HeroBanner({
+  titlePrimary,
+  titleAccent,
+  subtitle,
+  badgeText,
+}: {
+  titlePrimary: string;
+  titleAccent: string;
+  subtitle: string;
+  badgeText?: string | null;
+}) {
   return (
-    <div className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 ${cls}`}>
-      {kind === 'resident' && <UserPlus strokeWidth={1.75} className="w-3.5 h-3.5" />}
-      {kind === 'bed' && <BedDouble strokeWidth={1.75} className="w-3.5 h-3.5" />}
-      {kind === 'complaint' && <AlertCircle strokeWidth={1.75} className="w-3.5 h-3.5" />}
-      {kind === 'maintenance' && <Wrench strokeWidth={1.75} className="w-3.5 h-3.5" />}
-      {kind === 'leave' && <CalendarDays strokeWidth={1.75} className="w-3.5 h-3.5" />}
-      {kind === 'fee' && <CreditCard strokeWidth={1.75} className="w-3.5 h-3.5" />}
-      {kind === 'default' && <Activity strokeWidth={1.75} className="w-3.5 h-3.5" />}
+    <section
+      aria-label={`${titlePrimary} ${titleAccent}`}
+      className="relative overflow-hidden rounded-2xl bg-[#111115] border border-[#27272A] min-h-[175px] sm:min-h-[195px] flex items-center"
+    >
+      <img
+        src="/images/hero-hostel-banner.jpg"
+        alt="Modern illuminated hostel building"
+        className="absolute inset-0 w-full h-full object-cover object-right select-none pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-r from-[#111115] via-[#111115]/90 sm:via-[#111115]/75 to-transparent"
+      />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1200 120"
+        preserveAspectRatio="none"
+        className="absolute bottom-0 left-0 w-full h-14 pointer-events-none opacity-75"
+      >
+        <path
+          d="M0,90 C220,120 380,45 620,82 C850,115 1020,38 1200,72 L1200,120 L0,120 Z"
+          fill="url(#crimsonHeroWave)"
+        />
+        <defs>
+          <linearGradient id="crimsonHeroWave" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.22" />
+            <stop offset="50%" stopColor="#E11D48" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.18" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div className="relative z-10 p-6 sm:p-8 max-w-xl">
+        <div className="pl-4 border-l-[3px] border-[#F43F5E]">
+          {badgeText && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#F43F5E]/15 border border-[#F43F5E]/30 text-[10px] font-semibold uppercase tracking-wider text-[#F43F5E] mb-2">
+              <ShieldCheck className="w-3 h-3" />
+              <span>{badgeText}</span>
+            </span>
+          )}
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F4F4F5] leading-tight">
+            {titlePrimary}
+            <span className="block text-[#F43F5E]">{titleAccent}</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-[#A1A1AA] mt-2.5 leading-relaxed max-w-md">{subtitle}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function KpiCard({
+  href,
+  label,
+  value,
+  sublabel,
+  sublabelEmerald,
+  icon: Icon,
+  tone,
+}: {
+  href: string;
+  label: string;
+  value: string | number;
+  sublabel?: string;
+  sublabelEmerald?: boolean;
+  icon: LucideIcon;
+  tone: Tone;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`group relative overflow-hidden rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] ${TONE_CARD_HOVER[tone]} p-5 flex items-center gap-4 transition-colors`}
+    >
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-6 -bottom-6 w-24 h-24 rounded-full ${TONE_GLOW[tone]} blur-xl`}
+      />
+      <div
+        className={`w-12 h-12 rounded-xl border flex items-center justify-center flex-shrink-0 ${TONE_ICON_BOX[tone]}`}
+      >
+        <Icon strokeWidth={1.75} className="w-5 h-5" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-slate-500 dark:text-[#A1A1AA] truncate">{label}</p>
+        <div className="flex items-baseline gap-2.5 mt-0.5 flex-wrap">
+          <span className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums leading-none truncate">
+            {value}
+          </span>
+          {sublabel && (
+            <span
+              className={`text-[11px] truncate ${
+                sublabelEmerald
+                  ? 'font-semibold text-emerald-500 dark:text-emerald-400'
+                  : 'text-slate-500 dark:text-[#A1A1AA]'
+              }`}
+            >
+              {sublabel}
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+interface QuickActionItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  tone: Tone;
+}
+
+function QuickActionsCard({ actions }: { actions: QuickActionItem[] }) {
+  return (
+    <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5 flex flex-col justify-between">
+      <div className="flex items-center gap-2 mb-4">
+        <Zap strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
+        <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">Quick Actions</h2>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
+        {actions.map((act) => {
+          const Icon = act.icon;
+          const iconOnlyColor = TONE_ICON_BOX[act.tone].replace(/border-[^\s]+/g, '');
+          return (
+            <Link
+              key={act.href + act.label}
+              href={act.href}
+              className={`group rounded-xl bg-slate-50 dark:bg-[#1C1C22]/75 border border-slate-200 dark:border-[#27272A] ${TONE_ACTION_TILE[act.tone]} p-4 flex flex-col items-center justify-center text-center gap-2.5 transition-all`}
+            >
+              <div
+                className={`w-10 h-10 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform ${iconOnlyColor}`}
+              >
+                <Icon strokeWidth={1.75} className="w-4 h-4" />
+              </div>
+              <span className="text-xs font-medium text-slate-800 dark:text-[#F4F4F5]">{act.label}</span>
+            </Link>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function OccupancyRingCard({
-  occupied,
-  available,
-  total,
-  pct,
+function DonutRingCard({
+  title,
+  icon: Icon,
+  actionLabel,
+  actionHref,
+  percentage,
+  centerSublabel,
+  hasData,
+  primaryLabel,
+  primaryValue,
+  secondaryLabel,
+  secondaryValue,
+  totalLabel,
+  totalValue,
 }: {
-  occupied: number;
-  available: number;
-  total: number;
-  pct: number;
+  title: string;
+  icon: LucideIcon;
+  actionLabel: string;
+  actionHref: string;
+  percentage: number;
+  centerSublabel: string;
+  hasData: boolean;
+  primaryLabel: string;
+  primaryValue: string | number;
+  secondaryLabel: string;
+  secondaryValue: string | number;
+  totalLabel: string;
+  totalValue: string | number;
 }) {
-  const safePct = Math.max(0, Math.min(100, pct));
+  const safePct = Math.max(0, Math.min(100, percentage));
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (safePct / 100) * circumference;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-      {/* Crisp Crimson Donut Ring */}
-      <div className="relative w-32 h-32 flex-shrink-0">
-        <svg viewBox="0 0 128 128" className="w-full h-full -rotate-90">
-          <circle
-            cx="64"
-            cy="64"
-            r={radius}
-            fill="none"
-            stroke="currentColor"
-            className="text-slate-200 dark:text-[#27272A]"
-            strokeWidth="12"
-          />
-          {total > 0 && (
+    <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5 flex flex-col justify-between">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Icon strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">{title}</h2>
+        </div>
+        <Link href={actionHref} className="text-xs text-[#F43F5E] hover:underline font-medium">
+          {actionLabel} &rarr;
+        </Link>
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="relative w-32 h-32 flex-shrink-0">
+          <svg viewBox="0 0 128 128" className="w-full h-full -rotate-90">
             <circle
               cx="64"
               cy="64"
               r={radius}
               fill="none"
-              stroke="#F43F5E"
+              stroke="currentColor"
+              className="text-slate-200 dark:text-[#27272A]"
               strokeWidth="12"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              strokeLinecap="round"
-              className="transition-all duration-700 ease-out"
             />
-          )}
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-          <span className="text-2xl font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums leading-none">
-            {safePct}%
-          </span>
-          <span className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA] mt-1">Occupied</span>
+            {hasData && (
+              <circle
+                cx="64"
+                cy="64"
+                r={radius}
+                fill="none"
+                stroke="#F43F5E"
+                strokeWidth="12"
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeDashoffset}
+                strokeLinecap="round"
+                className="transition-all duration-700 ease-out"
+              />
+            )}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span className="text-2xl font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums leading-none">
+              {safePct}%
+            </span>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-[#A1A1AA] mt-1">
+              {centerSublabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex-1 w-full space-y-2.5 text-xs">
+          <div className="flex items-center justify-between px-1">
+            <span className="flex items-center gap-2 text-slate-600 dark:text-[#A1A1AA]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#F43F5E]" />
+              <span>{primaryLabel}</span>
+            </span>
+            <span className="font-semibold text-slate-900 dark:text-[#F4F4F5] tabular-nums">{primaryValue}</span>
+          </div>
+
+          <div className="flex items-center justify-between px-1">
+            <span className="flex items-center gap-2 text-slate-600 dark:text-[#A1A1AA]">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+              <span>{secondaryLabel}</span>
+            </span>
+            <span className="font-semibold text-slate-900 dark:text-[#F4F4F5] tabular-nums">{secondaryValue}</span>
+          </div>
+
+          <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1C1C22]/80 border border-slate-200 dark:border-[#27272A]">
+            <span className="text-slate-600 dark:text-[#A1A1AA] font-medium">{totalLabel}</span>
+            <span className="font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums text-sm">{totalValue}</span>
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
 
-      {/* Breakdown Metrics */}
-      <div className="flex-1 w-full space-y-2.5 text-xs">
-        <div className="flex items-center justify-between px-1">
-          <span className="flex items-center gap-2 text-slate-600 dark:text-[#A1A1AA]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#F43F5E]" />
-            <span>Occupied</span>
-          </span>
-          <span className="font-semibold text-slate-900 dark:text-[#F4F4F5] tabular-nums">{occupied}</span>
+function ActivityFeedCard({
+  title,
+  viewAllHref,
+  items,
+  emptyText,
+}: {
+  title: string;
+  viewAllHref: string;
+  items: FeedItem[];
+  emptyText: string;
+}) {
+  return (
+    <div className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Clock strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">{title}</h2>
         </div>
+        <Link
+          href={viewAllHref}
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#F43F5E] hover:underline"
+        >
+          <span>View All</span>
+          <ArrowRight className="w-3 h-3" />
+        </Link>
+      </div>
 
-        <div className="flex items-center justify-between px-1">
-          <span className="flex items-center gap-2 text-slate-600 dark:text-[#A1A1AA]">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-            <span>Available</span>
-          </span>
-          <span className="font-semibold text-slate-900 dark:text-[#F4F4F5] tabular-nums">{available}</span>
+      {items.length === 0 ? (
+        <div className="py-10 text-center text-xs text-slate-500 dark:text-[#A1A1AA]">{emptyText}</div>
+      ) : (
+        <div className="space-y-3">
+          {items.slice(0, 4).map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 dark:border-[#27272A]/60 last:border-b-0"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 ${TONE_BADGE_CIRCLE[item.tone]}`}
+                  >
+                    <Icon strokeWidth={1.75} className="w-3.5 h-3.5" />
+                  </div>
+                  <div className="min-w-0 text-xs">
+                    <p className="text-slate-800 dark:text-[#F4F4F5] truncate">
+                      <span className="font-semibold">{item.title}</span>
+                      <span className="text-slate-400 dark:text-[#71717A] mx-1.5">&ndash;</span>
+                      <span className="text-slate-600 dark:text-[#A1A1AA]">{item.detail}</span>
+                    </p>
+                  </div>
+                </div>
+                <span className="text-[11px] text-slate-400 dark:text-[#71717A] whitespace-nowrap flex-shrink-0">
+                  {item.time}
+                </span>
+              </div>
+            );
+          })}
         </div>
+      )}
+    </div>
+  );
+}
 
-        <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-[#1C1C22]/80 border border-slate-200 dark:border-[#27272A]">
-          <span className="text-slate-600 dark:text-[#A1A1AA] font-medium">Total Beds</span>
-          <span className="font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums text-sm">{total}</span>
+interface AlertRowItem {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  tone: Tone;
+}
+
+function AlertsPanelCard({
+  title,
+  viewAllHref,
+  rows,
+}: {
+  title: string;
+  viewAllHref: string;
+  rows: AlertRowItem[];
+}) {
+  return (
+    <div className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">{title}</h2>
         </div>
+        <Link
+          href={viewAllHref}
+          className="inline-flex items-center gap-1 text-xs font-medium text-[#F43F5E] hover:underline"
+        >
+          <span>View All</span>
+          <ArrowRight className="w-3 h-3" />
+        </Link>
+      </div>
+
+      <div className="space-y-3">
+        {rows.map((row) => {
+          const Icon = row.icon;
+          const style = TONE_ALERT_ROW[row.tone];
+          return (
+            <Link
+              key={row.href + row.label}
+              href={row.href}
+              className={`flex items-center justify-between px-4 py-3.5 rounded-xl border transition-colors group ${style.row}`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className={`w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 ${style.icon}`}>
+                  <Icon strokeWidth={1.75} className="w-4 h-4" />
+                </div>
+                <span className="text-xs sm:text-sm font-medium text-slate-900 dark:text-[#F4F4F5] truncate">
+                  {row.label}
+                </span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#A1A1AA] group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
@@ -317,16 +689,11 @@ export default function DashboardPage() {
             );
 
             const residentsList = residentsData?.residents || [];
-            const eligibleResidents = residentsList.filter(
-              (r: any) => r.eligibilityStatus === 'ELIGIBLE'
-            ).length;
-
             const feeList = feesData?.feeRecords || [];
             const dueFeeCount = feeList.filter((f: any) => Number(f.balance || 0) > 0).length;
 
             setStats({
               totalResidents: residentsList.length,
-              eligibleResidents,
               totalBuildings,
               totalBlocks,
               totalBuildingsAndBlocks: totalBuildings + totalBlocks,
@@ -338,6 +705,7 @@ export default function DashboardPage() {
               openComplaints: complaintsData.complaints?.length || 0,
               pendingMaintenance: maintenanceData.requests?.length || 0,
               dueFeeCount,
+              wardenScope: structData?.wardenScope || residentsData?.wardenScope || null,
             });
 
             if (auditData.success) {
@@ -364,617 +732,380 @@ export default function DashboardPage() {
   if (!currentUser) return null;
 
   /* ========================================================================= */
-  /* STUDENT RESIDENT VIEW (ADAPTIVE DARK + LIGHT)                             */
+  /* STUDENT RESIDENT COMMAND OVERVIEW (MATCHING FLAGSHIP SAAS LAYOUT)         */
   /* ========================================================================= */
   if (currentUser.role === 'RESIDENT') {
     const activeAlloc = residentData?.allocations?.find((a: any) => a.status === 'ACTIVE');
     const feeRecords = residentData?.feeRecords || [];
-    const totalBilled = feeRecords.reduce((acc: number, f: any) => acc + f.totalAmount, 0);
-    const totalPaid = feeRecords.reduce((acc: number, f: any) => acc + f.amountPaid, 0);
-    const totalDue = feeRecords.reduce((acc: number, f: any) => acc + f.balance, 0);
+    const totalBilled = feeRecords.reduce((acc: number, f: any) => acc + Number(f.totalAmount || 0), 0);
+    const totalPaid = feeRecords.reduce((acc: number, f: any) => acc + Number(f.amountPaid || 0), 0);
+    const totalDue = feeRecords.reduce((acc: number, f: any) => acc + Number(f.balance || 0), 0);
+    const feePaidPct = totalBilled > 0 ? Math.round((totalPaid / totalBilled) * 100) : 100;
+
     const leaveRequests = residentData?.leaveRequests || [];
     const pendingLeaves = leaveRequests.filter((l: any) => l.status === 'PENDING').length;
+
     const complaints = residentData?.complaints || [];
-    const openComplaints = complaints.filter((c: any) => c.status === 'OPEN' || c.status === 'IN_PROGRESS').length;
+    const openComplaints = complaints.filter(
+      (c: any) => c.status === 'OPEN' || c.status === 'IN_PROGRESS'
+    ).length;
+
+    const maintenanceRequests = residentData?.maintenanceRequests || [];
+    const openMaintenance = maintenanceRequests.filter(
+      (m: any) => m.status === 'PENDING' || m.status === 'IN_PROGRESS'
+    ).length;
+
+    const roomLabel = activeAlloc
+      ? `${activeAlloc.bed?.room?.roomNumber || '-'} · ${activeAlloc.bed?.bedNumber || '-'}`
+      : 'Unassigned';
+    const blockName = activeAlloc?.bed?.room?.floor?.block?.name || 'No Block';
+    const hostelName = activeAlloc?.bed?.room?.floor?.block?.hostel?.name || 'Select block';
+
+    const studentFeed: FeedItem[] = [
+      ...leaveRequests.map((l: any) => ({
+        id: `leave-${l.id}`,
+        title: `${l.passType === 'DAY_PASS' ? 'Day Pass' : 'Home Pass'} (${l.status})`,
+        detail: l.reason || 'Outing pass',
+        tone: (l.status === 'APPROVED' ? 'emerald' : l.status === 'REJECTED' ? 'rose' : 'amber') as Tone,
+        icon: CalendarDays,
+        time: formatRelativeTime(l.createdAt),
+        ts: new Date(l.createdAt).getTime(),
+      })),
+      ...complaints.map((c: any) => ({
+        id: `comp-${c.id}`,
+        title: `Complaint (${c.status})`,
+        detail: c.title || c.category,
+        tone: (c.status === 'RESOLVED' ? 'emerald' : 'rose') as Tone,
+        icon: MessageSquareWarning,
+        time: formatRelativeTime(c.createdAt),
+        ts: new Date(c.createdAt).getTime(),
+      })),
+      ...maintenanceRequests.map((m: any) => ({
+        id: `maint-${m.id}`,
+        title: `Maintenance (${m.status})`,
+        detail: m.location || m.category,
+        tone: 'indigo' as Tone,
+        icon: Wrench,
+        time: formatRelativeTime(m.createdAt),
+        ts: new Date(m.createdAt).getTime(),
+      })),
+    ]
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 4);
 
     return (
       <div className="space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-[#F4F4F5]">
-              {greeting}, <span className="text-[#F43F5E]">{currentUser.name}</span> 👋
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
-              Roll No:{' '}
-              <span className="font-mono font-semibold text-slate-800 dark:text-[#F4F4F5]">
-                {residentData?.studentId || 'N/A'}
-              </span>{' '}
-              &bull; {residentData?.department || 'Resident Portal'} {residentData?.course ? `(${residentData.course})` : ''}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/dashboard/choose-block"
-              className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#27272A] bg-white dark:bg-[#111115] hover:border-[#F43F5E]/50 text-xs font-medium text-slate-800 dark:text-[#F4F4F5] flex items-center gap-1.5 transition"
-            >
-              <Building2 className="w-3.5 h-3.5 text-[#F43F5E]" />
-              <span>My Block &amp; Room</span>
-            </Link>
-            <Link
-              href="/dashboard/leave"
-              className="px-3.5 py-2 rounded-xl bg-[#F43F5E] hover:bg-[#E11D48] text-white text-xs font-medium flex items-center gap-1.5 transition"
-            >
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span>Apply Home / Day Pass</span>
-            </Link>
-          </div>
+        <div>
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-[#F4F4F5]">
+            {greeting}, <span className="text-[#F43F5E]">{currentUser.name}</span>{' '}
+            <span aria-hidden="true">👋</span>
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-[#A1A1AA] mt-1">
+            Roll No:{' '}
+            <span className="font-mono font-semibold text-slate-800 dark:text-[#F4F4F5]">
+              {residentData?.studentId || currentUser.username}
+            </span>{' '}
+            {residentData?.department ? `• ${residentData.department}` : ''}{' '}
+            &mdash; manage your room, passes, fees, and campus support in one place.
+          </p>
+        </div>
+
+        <HeroBanner
+          titlePrimary="Hostel Living"
+          titleAccent="Simplified"
+          badgeText={
+            activeAlloc
+              ? `${hostelName} • ${blockName} • ${activeAlloc.checkInDate ? 'Checked In' : 'Allocated'}`
+              : 'Student Residence Portal'
+          }
+          subtitle="Check your room allocation, connect with block mates, apply for Home or Day Passes, and track fee dues."
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KpiCard
+            href="/dashboard/choose-block"
+            label="Room & Bed"
+            value={roomLabel}
+            sublabel={activeAlloc ? (activeAlloc.checkInDate ? 'Checked In' : 'Allocated') : 'Choose bed'}
+            sublabelEmerald={Boolean(activeAlloc)}
+            icon={BedDouble}
+            tone="rose"
+          />
+          <KpiCard
+            href="/dashboard/block-mates"
+            label="Assigned Block"
+            value={blockName}
+            sublabel={hostelName}
+            icon={Building2}
+            tone="indigo"
+          />
+          <KpiCard
+            href="/dashboard/fees"
+            label="Fee Balance"
+            value={formatCurrency(totalDue)}
+            sublabel={totalDue === 0 ? 'All clear' : `of ${formatCurrency(totalBilled)}`}
+            sublabelEmerald={totalDue === 0}
+            icon={CreditCard}
+            tone="emerald"
+          />
+          <KpiCard
+            href="/dashboard/leave"
+            label="Active Requests"
+            value={pendingLeaves + openComplaints}
+            sublabel={`${pendingLeaves} Pass · ${openComplaints} Tickets`}
+            icon={CalendarDays}
+            tone="amber"
+          />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-6 flex flex-col justify-between gap-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-[#F43F5E] block">
-                  Smart Room Pass
-                </span>
-                {activeAlloc ? (
-                  <div className="mt-1">
-                    <h2 className="text-2xl sm:text-3xl font-semibold font-mono tracking-tight text-slate-900 dark:text-[#F4F4F5]">
-                      Room {activeAlloc.bed?.room?.roomNumber} &bull; Bed {activeAlloc.bed?.bedNumber}
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
-                      {activeAlloc.bed?.room?.floor?.block?.hostel?.name || 'Hostel'} &bull;{' '}
-                      {activeAlloc.bed?.room?.floor?.block?.name} &bull; {activeAlloc.bed?.room?.floor?.name}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="mt-1">
-                    <h2 className="text-xl font-semibold text-amber-500 dark:text-amber-400">No Room Assigned Yet</h2>
-                    <p className="text-xs text-slate-500 dark:text-[#A1A1AA] mt-1">
-                      Select an eligible hostel block and bed in one click.
-                    </p>
-                  </div>
-                )}
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-[#1C1C22] border border-slate-200 dark:border-[#27272A] text-[10px] font-medium uppercase tracking-wider text-slate-700 dark:text-[#F4F4F5]">
-                {activeAlloc ? (activeAlloc.checkInDate ? 'Checked In' : 'Allocated') : 'Unassigned'}
-              </span>
-            </div>
+          <QuickActionsCard
+            actions={[
+              { label: 'My Block & Bed', href: '/dashboard/choose-block', icon: BedDouble, tone: 'rose' },
+              { label: 'Home / Day Pass', href: '/dashboard/leave', icon: CalendarDays, tone: 'indigo' },
+              { label: 'Raise Complaint', href: '/dashboard/complaints', icon: MessageSquareWarning, tone: 'amber' },
+              { label: 'Block Mates', href: '/dashboard/block-mates', icon: Users, tone: 'emerald' },
+            ]}
+          />
 
-            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 dark:border-[#27272A]">
-              <Link
-                href="/dashboard/block-mates"
-                className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-[#1C1C22] hover:bg-slate-200 dark:hover:bg-[#27272A] border border-slate-200 dark:border-[#27272A] text-xs font-medium text-slate-800 dark:text-[#F4F4F5] transition-colors"
-              >
-                Block Mates Directory &rarr;
-              </Link>
-              {!activeAlloc && (
-                <Link
-                  href="/dashboard/choose-block"
-                  className="px-3 py-1.5 rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-xs font-medium text-white transition-colors"
-                >
-                  Select Room Now &rarr;
-                </Link>
-              )}
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 bg-white dark:bg-[#111115] rounded-2xl border border-slate-200 dark:border-[#27272A] p-5 flex flex-col justify-between gap-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#A1A1AA] block">
-                  Fee Balance
-                </span>
-                <p className="text-2xl font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums mt-0.5">
-                  {formatCurrency(totalDue)}
-                </p>
-                <Link
-                  href="/dashboard/fees"
-                  className="inline-flex items-center gap-1 text-[11px] text-[#F43F5E] font-semibold mt-1 hover:underline"
-                >
-                  <span>Receipts &amp; Dues</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-              <FeeCollectionRing paid={totalPaid} total={totalBilled} />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100 dark:border-[#27272A]">
-              <Link
-                href="/dashboard/leave"
-                className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C1C22] border border-slate-200 dark:border-[#27272A] hover:border-[#F43F5E]/40 transition"
-              >
-                <span className="text-[10px] font-semibold uppercase text-slate-500 dark:text-[#A1A1AA] block">
-                  Pending Passes
-                </span>
-                <span className="text-lg font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums">
-                  {pendingLeaves}
-                </span>
-              </Link>
-              <Link
-                href="/dashboard/complaints"
-                className="p-3 rounded-xl bg-slate-50 dark:bg-[#1C1C22] border border-slate-200 dark:border-[#27272A] hover:border-[#F43F5E]/40 transition"
-              >
-                <span className="text-[10px] font-semibold uppercase text-slate-500 dark:text-[#A1A1AA] block">
-                  Open Tickets
-                </span>
-                <span className="text-lg font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums">
-                  {openComplaints}
-                </span>
-              </Link>
-            </div>
-          </div>
+          <DonutRingCard
+            title="Fee Payment Status"
+            icon={CreditCard}
+            actionLabel="Receipts & Dues"
+            actionHref="/dashboard/fees"
+            percentage={feePaidPct}
+            centerSublabel={totalBilled > 0 ? 'Paid' : 'Cleared'}
+            hasData={totalBilled > 0}
+            primaryLabel="Paid Amount"
+            primaryValue={formatCurrency(totalPaid)}
+            secondaryLabel="Balance Due"
+            secondaryValue={formatCurrency(totalDue)}
+            totalLabel="Total Billed"
+            totalValue={formatCurrency(totalBilled)}
+          />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white dark:bg-[#111115] rounded-2xl border border-slate-200 dark:border-[#27272A] p-5">
-            <div className="flex items-center justify-between mb-3.5">
-              <h2 className="text-xs font-semibold text-slate-900 dark:text-[#F4F4F5] uppercase tracking-wider">
-                Recent Home &amp; Day Passes
-              </h2>
-              <Link href="/dashboard/leave" className="text-xs text-[#F43F5E] hover:underline font-medium">
-                View All &rarr;
-              </Link>
-            </div>
-            {leaveRequests.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] py-6 text-center">No pass applications yet.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {leaveRequests.slice(0, 3).map((l: any) => (
-                  <div
-                    key={l.id}
-                    className="p-3 bg-slate-50 dark:bg-[#1C1C22] rounded-xl border border-slate-200 dark:border-[#27272A] text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-200 dark:bg-[#27272A] text-slate-800 dark:text-[#F4F4F5]">
-                          {l.passType === 'DAY_PASS' ? 'DAY PASS' : 'HOME PASS'}
-                        </span>
-                        <span className="font-medium text-slate-900 dark:text-[#F4F4F5]">
-                          {formatDate(l.fromDate)} &rarr; {formatDate(l.toDate)}
-                        </span>
-                      </div>
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
-                          l.status === 'APPROVED'
-                            ? 'bg-emerald-500/15 text-emerald-500'
-                            : l.status === 'REJECTED'
-                            ? 'bg-rose-500/15 text-rose-500'
-                            : 'bg-amber-500/15 text-amber-500'
-                        }`}
-                      >
-                        {l.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <ActivityFeedCard
+            title="Recent Activities"
+            viewAllHref="/dashboard/leave"
+            items={studentFeed}
+            emptyText="No recent passes, complaints, or repair tickets yet."
+          />
 
-          <div className="bg-white dark:bg-[#111115] rounded-2xl border border-slate-200 dark:border-[#27272A] p-5">
-            <div className="flex items-center justify-between mb-3.5">
-              <h2 className="text-xs font-semibold text-slate-900 dark:text-[#F4F4F5] uppercase tracking-wider">
-                Support &amp; Complaints
-              </h2>
-              <Link href="/dashboard/complaints" className="text-xs text-[#F43F5E] hover:underline font-medium">
-                View All &rarr;
-              </Link>
-            </div>
-            {complaints.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-[#A1A1AA] py-6 text-center">No active support tickets.</p>
-            ) : (
-              <div className="space-y-2.5">
-                {complaints.slice(0, 3).map((c: any) => (
-                  <div
-                    key={c.id}
-                    className="p-3 bg-slate-50 dark:bg-[#1C1C22] rounded-xl border border-slate-200 dark:border-[#27272A] text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium text-slate-900 dark:text-[#F4F4F5] truncate">{c.title}</span>
-                      <span
-                        className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
-                          c.status === 'RESOLVED'
-                            ? 'bg-emerald-500/15 text-emerald-500'
-                            : c.status === 'IN_PROGRESS'
-                            ? 'bg-blue-500/15 text-blue-500'
-                            : 'bg-amber-500/15 text-amber-500'
-                        }`}
-                      >
-                        {c.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <AlertsPanelCard
+            title="Stay Status & Alerts"
+            viewAllHref="/dashboard/choose-block"
+            rows={[
+              activeAlloc
+                ? {
+                    label: `Assigned: Room ${activeAlloc.bed?.room?.roomNumber} • Bed ${activeAlloc.bed?.bedNumber} (${blockName})`,
+                    href: '/dashboard/choose-block',
+                    icon: CheckCircle2,
+                    tone: 'emerald',
+                  }
+                : {
+                    label: 'Action Required: Choose Your Hostel Block & Bed',
+                    href: '/dashboard/choose-block',
+                    icon: AlertCircle,
+                    tone: 'rose',
+                  },
+              {
+                label: `${openComplaints} Open Complaint${openComplaints === 1 ? '' : 's'}`,
+                href: '/dashboard/complaints',
+                icon: AlertTriangle,
+                tone: openComplaints > 0 ? 'rose' : 'amber',
+              },
+              {
+                label: `${pendingLeaves} Pending Home / Day Pass${pendingLeaves === 1 ? '' : 'es'}`,
+                href: '/dashboard/leave',
+                icon: CalendarDays,
+                tone: 'amber',
+              },
+              {
+                label:
+                  totalDue > 0
+                    ? `Fee Balance Due: ${formatCurrency(totalDue)}`
+                    : `Maintenance Updates (${openMaintenance})`,
+                href: totalDue > 0 ? '/dashboard/fees' : '/dashboard/maintenance',
+                icon: totalDue > 0 ? CreditCard : Wrench,
+                tone: 'emerald',
+              },
+            ]}
+          />
         </div>
       </div>
     );
   }
 
   /* ========================================================================= */
-  /* ADMIN & WARDEN EXECUTIVE SaaS OVERVIEW (MATCHING TARGET SCREENSHOT)       */
+  /* ADMIN & WARDEN EXECUTIVE COMMAND OVERVIEW                                 */
   /* ========================================================================= */
+  const isWarden = currentUser.role === 'WARDEN';
+  const wardenAssignments = stats?.wardenScope?.assignments || [];
+  const wardenScopeSummary =
+    wardenAssignments.length > 0
+      ? wardenAssignments
+          .map((a: any) =>
+            a.blockName ? `${a.hostelName} • ${a.blockName}` : `${a.hostelName} (All Blocks)`
+          )
+          .join(', ')
+      : null;
+
   const displayName = currentUser.role === 'ADMIN' ? 'Administrator' : currentUser.name;
   const openComplaintsCount = stats?.openComplaints || 0;
   const pendingMaintCount = stats?.pendingMaintenance || 0;
   const dueFeeCount = stats?.dueFeeCount || 0;
   const pendingLeavesCount = stats?.pendingLeaves || 0;
 
+  const staffFeed: FeedItem[] = recentActivities.map(formatAuditEntry);
+
+  const staffQuickActions: QuickActionItem[] = isWarden
+    ? [
+        { label: 'Allocate Bed', href: '/dashboard/allocations', icon: BedDouble, tone: 'rose' },
+        { label: 'Review Passes', href: '/dashboard/leave', icon: CalendarDays, tone: 'indigo' },
+        { label: 'Raise Complaint', href: '/dashboard/complaints', icon: MessageSquareWarning, tone: 'amber' },
+        { label: 'Manage Beds', href: '/dashboard/structure', icon: Building2, tone: 'emerald' },
+      ]
+    : [
+        { label: 'Allocate Bed', href: '/dashboard/allocations', icon: BedDouble, tone: 'rose' },
+        { label: 'Issue Day Pass', href: '/dashboard/leave', icon: CalendarDays, tone: 'indigo' },
+        { label: 'Raise Complaint', href: '/dashboard/complaints', icon: MessageSquareWarning, tone: 'amber' },
+        { label: 'Add Resident', href: '/dashboard/residents', icon: UserPlus, tone: 'emerald' },
+      ];
+
+  const alertRows: AlertRowItem[] = [
+    ...(isWarden && !wardenScopeSummary
+      ? [
+          {
+            label: 'No Building or Block Assigned Yet — Contact Admin',
+            href: '/dashboard/structure',
+            icon: AlertCircle,
+            tone: 'rose' as Tone,
+          },
+        ]
+      : []),
+    {
+      label: `${openComplaintsCount} Pending Complaint${openComplaintsCount === 1 ? '' : 's'}`,
+      href: '/dashboard/complaints',
+      icon: AlertCircle,
+      tone: 'rose',
+    },
+    {
+      label: `${pendingMaintCount} Maintenance Request${pendingMaintCount === 1 ? '' : 's'}`,
+      href: '/dashboard/maintenance',
+      icon: AlertTriangle,
+      tone: 'amber',
+    },
+    {
+      label: `Fee Due Reminders (${dueFeeCount})`,
+      href: '/dashboard/fees',
+      icon: CreditCard,
+      tone: 'emerald',
+    },
+    ...(pendingLeavesCount > 0
+      ? [
+          {
+            label: `${pendingLeavesCount} Pending Home / Day Pass${pendingLeavesCount === 1 ? '' : 'es'}`,
+            href: '/dashboard/leave',
+            icon: CheckCircle2,
+            tone: 'indigo' as Tone,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="space-y-5">
-      {/* Greeting Header */}
       <div>
         <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-[#F4F4F5]">
           {greeting}, <span className="text-[#F43F5E]">{displayName}</span>{' '}
           <span aria-hidden="true">👋</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-[#A1A1AA] mt-1">
-          Manage hostel residents, accommodation, services and reports &mdash; all in one place.
+          {isWarden
+            ? wardenScopeSummary
+              ? `Assigned Scope: ${wardenScopeSummary} — manage block residents, passes, beds, and services in one place.`
+              : 'Warden Operations Desk — awaiting building or block assignment from Administrator.'
+            : 'Manage hostel residents, accommodation, services and reports — all in one place.'}
         </p>
       </div>
 
-      {/* Hero Architectural Banner Card */}
-      <section
-        aria-label="Hostel Management Simplified"
-        className="relative overflow-hidden rounded-2xl bg-[#111115] border border-[#27272A] min-h-[175px] sm:min-h-[195px] flex items-center"
-      >
-        {/* Architectural Hostel Right-Aligned Background Render */}
-        <img
-          src="/images/hero-hostel-banner.jpg"
-          alt="Modern illuminated hostel building"
-          className="absolute inset-0 w-full h-full object-cover object-right select-none pointer-events-none"
-        />
+      <HeroBanner
+        titlePrimary={isWarden ? 'Warden Operations' : 'Hostel Management'}
+        titleAccent="Simplified"
+        badgeText={isWarden ? (wardenScopeSummary ? `Scope: ${wardenScopeSummary}` : 'Warden Portal') : undefined}
+        subtitle={
+          isWarden
+            ? 'Supervise resident check-ins, room capacity, Home & Day Passes, and grievances within your assigned blocks.'
+            : 'A complete solution for hostel accommodation, services, and administration.'
+        }
+      />
 
-        {/* Smooth Left-to-Right Obsidian Scrim for High-Contrast Typography */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#111115] via-[#111115]/90 sm:via-[#111115]/75 to-transparent"
-        />
-
-        {/* Subtle Flowing Crimson Wave Accent along Bottom Edge */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 1200 120"
-          preserveAspectRatio="none"
-          className="absolute bottom-0 left-0 w-full h-14 pointer-events-none opacity-75"
-        >
-          <path
-            d="M0,90 C220,120 380,45 620,82 C850,115 1020,38 1200,72 L1200,120 L0,120 Z"
-            fill="url(#crimsonWave)"
-          />
-          <defs>
-            <linearGradient id="crimsonWave" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#F43F5E" stopOpacity="0.22" />
-              <stop offset="50%" stopColor="#E11D48" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#F43F5E" stopOpacity="0.18" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        {/* Banner Content */}
-        <div className="relative z-10 p-6 sm:p-8 max-w-xl">
-          <div className="pl-4 border-l-[3px] border-[#F43F5E]">
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F4F4F5] leading-tight">
-              Hostel Management
-              <span className="block text-[#F43F5E]">Simplified</span>
-            </h2>
-            <p className="text-xs sm:text-sm text-[#A1A1AA] mt-2.5 leading-relaxed max-w-md">
-              A complete solution for hostel accommodation, services, and administration.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Row 1: 4 Primary KPI Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Total Residents */}
-        <Link
+        <KpiCard
           href="/dashboard/residents"
-          className="group relative overflow-hidden rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] hover:border-[#F43F5E]/40 p-5 flex items-center gap-4 transition-colors"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-[#F43F5E]/10 blur-xl"
-          />
-          <div className="w-12 h-12 rounded-xl bg-[#F43F5E]/15 border border-[#F43F5E]/25 flex items-center justify-center flex-shrink-0 text-[#F43F5E]">
-            <BedDouble strokeWidth={1.75} className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-[#A1A1AA]">Total Residents</p>
-            <div className="flex items-baseline gap-2.5 mt-0.5">
-              <span className="text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums leading-none">
-                {stats?.totalResidents ?? 0}
-              </span>
-              <span className="text-[11px] font-semibold text-emerald-500 dark:text-emerald-400">
-                {stats?.occupiedBeds ?? 0} housed
-              </span>
-            </div>
-          </div>
-        </Link>
-
-        {/* Card 2: Buildings & Blocks */}
-        <Link
+          label={isWarden ? 'Block Residents' : 'Total Residents'}
+          value={stats?.totalResidents ?? 0}
+          sublabel={`${stats?.occupiedBeds ?? 0} housed`}
+          sublabelEmerald
+          icon={BedDouble}
+          tone="rose"
+        />
+        <KpiCard
           href="/dashboard/structure"
-          className="group relative overflow-hidden rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] hover:border-indigo-500/40 p-5 flex items-center gap-4 transition-colors"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-indigo-500/10 blur-xl"
-          />
-          <div className="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-500/25 flex items-center justify-center flex-shrink-0 text-indigo-500 dark:text-indigo-400">
-            <Building2 strokeWidth={1.75} className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-[#A1A1AA]">Buildings &amp; Blocks</p>
-            <div className="flex items-baseline gap-2.5 mt-0.5">
-              <span className="text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums leading-none">
-                {stats?.totalBuildingsAndBlocks ?? 0}
-              </span>
-              <span className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
-                {stats?.totalBuildings ?? 0}B &middot; {stats?.totalBlocks ?? 0} Blk
-              </span>
-            </div>
-          </div>
-        </Link>
-
-        {/* Card 3: Beds Available */}
-        <Link
+          label={isWarden ? 'Assigned Blocks' : 'Buildings & Blocks'}
+          value={isWarden ? (stats?.totalBlocks ?? 0) : (stats?.totalBuildingsAndBlocks ?? 0)}
+          sublabel={`${stats?.totalBuildings ?? 0}B · ${stats?.totalBlocks ?? 0} Blk`}
+          icon={Building2}
+          tone="indigo"
+        />
+        <KpiCard
           href="/dashboard/availability"
-          className="group relative overflow-hidden rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] hover:border-emerald-500/40 p-5 flex items-center gap-4 transition-colors"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-emerald-500/10 blur-xl"
-          />
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center flex-shrink-0 text-emerald-500 dark:text-emerald-400">
-            <LayoutGrid strokeWidth={1.75} className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-[#A1A1AA]">Beds Available</p>
-            <div className="flex items-baseline gap-2.5 mt-0.5">
-              <span className="text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums leading-none">
-                {stats?.availableBeds ?? 0}
-              </span>
-              <span className="text-[11px] text-slate-500 dark:text-[#A1A1AA]">
-                of {stats?.totalBeds ?? 0} beds
-              </span>
-            </div>
-          </div>
-        </Link>
-
-        {/* Card 4: Occupancy Rate */}
-        <Link
+          label="Beds Available"
+          value={stats?.availableBeds ?? 0}
+          sublabel={`of ${stats?.totalBeds ?? 0} beds`}
+          icon={LayoutGrid}
+          tone="emerald"
+        />
+        <KpiCard
           href="/dashboard/allocations"
-          className="group relative overflow-hidden rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] hover:border-amber-500/40 p-5 flex items-center gap-4 transition-colors"
-        >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-amber-500/10 blur-xl"
-          />
-          <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center flex-shrink-0 text-amber-500 dark:text-amber-400">
-            <Users strokeWidth={1.75} className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-slate-500 dark:text-[#A1A1AA]">Occupancy Rate</p>
-            <div className="flex items-baseline gap-2.5 mt-0.5">
-              <span className="text-2xl sm:text-[26px] font-bold text-slate-900 dark:text-[#F4F4F5] tabular-nums leading-none">
-                {stats?.occupancyPercentage ?? 0}%
-              </span>
-            </div>
-          </div>
-        </Link>
+          label="Occupancy Rate"
+          value={`${stats?.occupancyPercentage ?? 0}%`}
+          icon={Users}
+          tone="amber"
+        />
       </div>
 
-      {/* Row 2: Quick Actions & Hostel Occupancy Ring */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Quick Actions Card (Col 1-7) */}
-        <div className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5 flex flex-col justify-between">
-          <div className="flex items-center gap-2 mb-4">
-            <Zap strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">Quick Actions</h2>
-          </div>
+        <QuickActionsCard actions={staffQuickActions} />
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
-            <Link
-              href="/dashboard/allocations"
-              className="group rounded-xl bg-slate-50 dark:bg-[#1C1C22]/75 hover:bg-[#F43F5E]/10 border border-slate-200 dark:border-[#27272A] hover:border-[#F43F5E]/40 p-4 flex flex-col items-center justify-center text-center gap-2.5 transition-all"
-            >
-              <div className="w-10 h-10 rounded-xl bg-[#F43F5E]/15 text-[#F43F5E] flex items-center justify-center group-hover:scale-105 transition-transform">
-                <BedDouble strokeWidth={1.75} className="w-4 h-4" />
-              </div>
-              <span className="text-xs font-medium text-slate-800 dark:text-[#F4F4F5]">Allocate Bed</span>
-            </Link>
-
-            <Link
-              href="/dashboard/leave"
-              className="group rounded-xl bg-slate-50 dark:bg-[#1C1C22]/75 hover:bg-indigo-500/10 border border-slate-200 dark:border-[#27272A] hover:border-indigo-500/40 p-4 flex flex-col items-center justify-center text-center gap-2.5 transition-all"
-            >
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-500 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <CalendarDays strokeWidth={1.75} className="w-4 h-4" />
-              </div>
-              <span className="text-xs font-medium text-slate-800 dark:text-[#F4F4F5]">Issue Day Pass</span>
-            </Link>
-
-            <Link
-              href="/dashboard/complaints"
-              className="group rounded-xl bg-slate-50 dark:bg-[#1C1C22]/75 hover:bg-amber-500/10 border border-slate-200 dark:border-[#27272A] hover:border-amber-500/40 p-4 flex flex-col items-center justify-center text-center gap-2.5 transition-all"
-            >
-              <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-500 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <MessageSquareWarning strokeWidth={1.75} className="w-4 h-4" />
-              </div>
-              <span className="text-xs font-medium text-slate-800 dark:text-[#F4F4F5]">Raise Complaint</span>
-            </Link>
-
-            <Link
-              href="/dashboard/residents"
-              className="group rounded-xl bg-slate-50 dark:bg-[#1C1C22]/75 hover:bg-emerald-500/10 border border-slate-200 dark:border-[#27272A] hover:border-emerald-500/40 p-4 flex flex-col items-center justify-center text-center gap-2.5 transition-all"
-            >
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-500 dark:text-emerald-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <UserPlus strokeWidth={1.75} className="w-4 h-4" />
-              </div>
-              <span className="text-xs font-medium text-slate-800 dark:text-[#F4F4F5]">Add Resident</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* Hostel Occupancy Ring Card (Col 8-12) */}
-        <div className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              <DoorOpen strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">Hostel Occupancy</h2>
-            </div>
-            <Link
-              href="/dashboard/availability"
-              className="text-xs text-[#F43F5E] hover:underline font-medium"
-            >
-              Bed Matrix &rarr;
-            </Link>
-          </div>
-
-          <OccupancyRingCard
-            occupied={stats?.occupiedBeds ?? 0}
-            available={stats?.availableBeds ?? 0}
-            total={stats?.totalBeds ?? 0}
-            pct={stats?.occupancyPercentage ?? 0}
-          />
-        </div>
+        <DonutRingCard
+          title={isWarden ? 'Block Occupancy' : 'Hostel Occupancy'}
+          icon={DoorOpen}
+          actionLabel="Bed Matrix"
+          actionHref="/dashboard/availability"
+          percentage={stats?.occupancyPercentage ?? 0}
+          centerSublabel="Occupied"
+          hasData={(stats?.totalBeds ?? 0) > 0}
+          primaryLabel="Occupied"
+          primaryValue={stats?.occupiedBeds ?? 0}
+          secondaryLabel="Available"
+          secondaryValue={stats?.availableBeds ?? 0}
+          totalLabel="Total Beds"
+          totalValue={stats?.totalBeds ?? 0}
+        />
       </div>
 
-      {/* Row 3: Recent Activities & Upcoming / Alerts */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Recent Activities Feed (Col 1-6) */}
-        <div className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Clock strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">Recent Activities</h2>
-            </div>
-            <Link
-              href="/dashboard/audit"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#F43F5E] hover:underline"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
+        <ActivityFeedCard
+          title="Recent Activities"
+          viewAllHref="/dashboard/audit"
+          items={staffFeed}
+          emptyText="No recent system activity recorded yet."
+        />
 
-          {recentActivities.length === 0 ? (
-            <div className="py-10 text-center text-xs text-slate-500 dark:text-[#A1A1AA]">
-              No recent system activity recorded yet.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {recentActivities.slice(0, 4).map((log) => {
-                const formatted = formatAuditEntry(log);
-                return (
-                  <div
-                    key={log.id}
-                    className="flex items-center justify-between gap-3 py-1.5 border-b border-slate-100 dark:border-[#27272A]/60 last:border-b-0"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <ActivityIconBadge kind={formatted.kind} tone={formatted.tone} />
-                      <div className="min-w-0 text-xs">
-                        <p className="text-slate-800 dark:text-[#F4F4F5] truncate">
-                          <span className="font-semibold">{formatted.title}</span>
-                          <span className="text-slate-400 dark:text-[#71717A] mx-1.5">&ndash;</span>
-                          <span className="text-slate-600 dark:text-[#A1A1AA]">{formatted.detail}</span>
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-slate-400 dark:text-[#71717A] whitespace-nowrap flex-shrink-0">
-                      {formatRelativeTime(log.createdAt)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Upcoming & Alerts Panel (Col 7-12) */}
-        <div className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <AlertCircle strokeWidth={1.75} className="w-4 h-4 text-[#F43F5E]" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F4F4F5]">Upcoming &amp; Alerts</h2>
-            </div>
-            <Link
-              href="/dashboard/reports"
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#F43F5E] hover:underline"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3 h-3" />
-            </Link>
-          </div>
-
-          <div className="space-y-3">
-            <Link
-              href="/dashboard/complaints"
-              className="flex items-center justify-between px-4 py-3.5 rounded-xl bg-[#F43F5E]/10 hover:bg-[#F43F5E]/15 border border-[#F43F5E]/25 transition-colors group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-[#F43F5E]/20 text-[#F43F5E] flex items-center justify-center flex-shrink-0">
-                  <AlertCircle strokeWidth={1.75} className="w-4 h-4" />
-                </div>
-                <span className="text-xs sm:text-sm font-medium text-slate-900 dark:text-[#F4F4F5] truncate">
-                  {openComplaintsCount} Pending Complaint{openComplaintsCount === 1 ? '' : 's'}
-                </span>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#A1A1AA] group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
-            </Link>
-
-            <Link
-              href="/dashboard/maintenance"
-              className="flex items-center justify-between px-4 py-3.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 transition-colors group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-500 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-                  <AlertTriangle strokeWidth={1.75} className="w-4 h-4" />
-                </div>
-                <span className="text-xs sm:text-sm font-medium text-slate-900 dark:text-[#F4F4F5] truncate">
-                  {pendingMaintCount} Maintenance Request{pendingMaintCount === 1 ? '' : 's'}
-                </span>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#A1A1AA] group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
-            </Link>
-
-            <Link
-              href="/dashboard/fees"
-              className="flex items-center justify-between px-4 py-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 transition-colors group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-500 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-                  <CreditCard strokeWidth={1.75} className="w-4 h-4" />
-                </div>
-                <span className="text-xs sm:text-sm font-medium text-slate-900 dark:text-[#F4F4F5] truncate">
-                  Fee Due Reminders ({dueFeeCount})
-                </span>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#A1A1AA] group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
-            </Link>
-
-            {pendingLeavesCount > 0 && (
-              <Link
-                href="/dashboard/leave"
-                className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/15 border border-indigo-500/25 transition-colors group"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-500 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
-                    <CheckCircle2 strokeWidth={1.75} className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-medium text-slate-900 dark:text-[#F4F4F5] truncate">
-                    {pendingLeavesCount} Pending Home / Day Pass{pendingLeavesCount === 1 ? '' : 'es'}
-                  </span>
-                </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 dark:text-[#A1A1AA] group-hover:translate-x-0.5 transition-transform flex-shrink-0" />
-              </Link>
-            )}
-          </div>
-        </div>
+        <AlertsPanelCard title="Upcoming & Alerts" viewAllHref="/dashboard/reports" rows={alertRows} />
       </div>
     </div>
   );
