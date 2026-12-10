@@ -73,7 +73,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [commandQuery, setCommandQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+  const [openNavGroup, setOpenNavGroup] = useState<string | null>(null);
 
   useEffect(() => {
     // Sync initial theme from DOM
@@ -121,6 +121,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         setShowCommandPalette(false);
         setShowProfileMenu(false);
         setShowNotifications(false);
+        setOpenNavGroup(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -347,12 +348,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const navGroups = [
     { key: 'HOUSING', title: 'Accommodation' },
     { key: 'SERVICES', title: 'Campus Services' },
-    { key: 'ADMIN', title: user.role === 'RESIDENT' ? 'Account' : 'System & Reports' },
+    { key: 'ADMIN', title: user.role === 'RESIDENT' ? 'Account & Help' : 'Administration' },
   ];
 
-  const toggleGroup = (key: string) => {
-    setCollapsedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  // Auto-close dropdowns on Escape key or route change
+  useEffect(() => {
+    setOpenNavGroup(null);
+    setMobileMenuOpen(false);
+  }, [pathname]);
   const isStaff = user.role === 'ADMIN' || user.role === 'WARDEN';
   const isRouteAllowed =
     isStaff ||
@@ -379,282 +382,188 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   );
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col md:flex-row">
-      {/* Mobile Drawer Tap-to-Close Backdrop */}
-      {mobileMenuOpen && (
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col">
+      {/* Click-outside backdrop for traditional top dropdowns */}
+      {(openNavGroup || showProfileMenu) && (
         <div
-          className="fixed inset-0 z-30 bg-black/75 backdrop-blur-xs md:hidden"
-          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-20"
+          onClick={() => {
+            setOpenNavGroup(null);
+            setShowProfileMenu(false);
+          }}
         />
       )}
 
-      {/* Mobile Header */}
-      <div className="md:hidden sticky top-0 z-30 bg-[#0A0A0C] text-[#E2E8F0] px-4 py-3 flex items-center justify-between border-b border-white/10 shadow-lg">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#FF003C] to-zinc-800 border border-[#E2E8F0]/25 flex items-center justify-center shadow-[0_0_16px_-2px_rgba(255,0,60,0.45)]">
-            <Building2 className="w-4 h-4 text-white" />
-          </div>
-          <span className="font-bold text-sm tracking-tight text-white">
-            Hostel <span className="text-[#FF003C]">MS Pro</span>
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={toggleTheme}
-            className="p-1.5 text-slate-300 hover:text-[#FF003C] rounded-lg"
-            title="Toggle Dark/Light Theme"
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-slate-200" /> : <Moon className="w-4 h-4" />}
-          </button>
-          <button
-            type="button"
-            onClick={handleOpenNotifications}
-            aria-label="Notifications"
-            className="relative p-1.5 text-slate-300 hover:text-white"
-          >
-            <Bell className="w-5 h-5" />
-            {unreadCount > 0 && (
-              <span className="absolute top-0 right-0 w-4 h-4 bg-[#FF003C] text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                {unreadCount}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 text-slate-300 hover:text-white"
-            aria-label="Toggle Menu"
-          >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Sidebar (Desktop + Mobile Drawer) */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-[#0A0A0C] text-[#E2E8F0] border-r border-white/10 transform transition-transform duration-200 ease-in-out md:translate-x-0 md:static md:inset-auto md:flex md:flex-col ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        {/* Brand */}
-        <div className="h-16 px-5 bg-[#060608] flex items-center gap-3 border-b border-white/10">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF003C] via-rose-700 to-zinc-900 border border-[#E2E8F0]/25 flex items-center justify-center shadow-lg shadow-[#FF003C]/30">
-            <Building2 className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h1 className="font-extrabold text-sm tracking-tight text-white leading-none flex items-center gap-1.5">
-              Hostel <span className="text-[#E2E8F0]">MS</span>
-              <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#FF003C] text-white font-bold shadow-[0_0_12px_rgba(255,0,60,0.6)]">
-                PRO
-              </span>
-            </h1>
-            <span className="text-[10px] text-slate-400 uppercase tracking-widest font-semibold mt-1 block">
-              {user.role} Portal
-            </span>
-          </div>
-        </div>
-
-        {/* User Card in Sidebar */}
-        <div className="px-4 py-3.5 border-b border-white/10 bg-[#101014]">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#FF003C] to-[#E2E8F0] p-0.5 flex-shrink-0">
-              <div className="w-full h-full rounded-full bg-[#0A0A0C] flex items-center justify-center text-[#E2E8F0] font-bold text-sm">
-                {user.name.charAt(0)}
+      {/* Traditional Top Horizontal Navigation Bar */}
+      <header className="sticky top-0 z-30 bg-[#0A0A0C]/95 backdrop-blur-xl text-[#E2E8F0] border-b border-white/12 shadow-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          {/* Left: Traditional Brand Identity */}
+          <div className="flex items-center gap-6 min-w-0">
+            <Link href="/dashboard" className="flex items-center gap-2.5 flex-shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#FF003C] to-zinc-900 border border-[#E2E8F0]/25 flex items-center justify-center shadow-[0_0_14px_-2px_rgba(255,0,60,0.45)]">
+                <Building2 className="w-5 h-5 text-white" />
               </div>
-            </div>
-            <div className="overflow-hidden flex-1">
-              <p className="text-xs font-semibold text-white truncate">{user.name}</p>
-              <span className={`inline-block mt-0.5 px-1.5 py-0.2 border text-[9px] font-bold rounded ${roleBadgeClass}`}>
-                {user.role}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Categorized Modern Navigation */}
-        <nav className="flex-1 px-3 py-3 space-y-4 overflow-y-auto">
-          {/* Pinned Overview Link */}
-          {allowedNavItems
-            .filter((i) => i.group === 'CORE')
-            .map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === '/dashboard';
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                    isActive
-                      ? 'bg-gradient-to-r from-[#FF003C]/25 via-[#FF003C]/10 to-transparent text-white border border-[#FF003C]/50 shadow-[0_0_20px_-6px_rgba(255,0,60,0.55)]'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white border border-transparent'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-[#FF003C] shadow-[0_0_8px_#FF003C]" />}
-                </Link>
-              );
-            })}
-
-          {/* Grouped Collapsible Sections */}
-          {navGroups.map((group) => {
-            const groupItems = allowedNavItems.filter((i) => i.group === group.key);
-            if (groupItems.length === 0) return null;
-            const hasActiveChild = groupItems.some(
-              (item) => pathname === item.href || pathname.startsWith(item.href + '/')
-            );
-            const isCollapsed = Boolean(collapsedGroups[group.key]) && !hasActiveChild;
-
-            return (
-              <div key={group.key} className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => toggleGroup(group.key)}
-                  className="w-full flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-[#E2E8F0] transition"
-                >
-                  <span>{group.title}</span>
-                  <ChevronDown
-                    className={`w-3 h-3 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
-                  />
-                </button>
-
-                {!isCollapsed && (
-                  <div className="space-y-0.5">
-                    {groupItems.map((item) => {
-                      const Icon = item.icon;
-                      const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setMobileMenuOpen(false)}
-                          className={`flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium transition-all ${
-                            isActive
-                              ? 'bg-gradient-to-r from-[#FF003C]/22 via-[#FF003C]/8 to-transparent text-white border border-[#FF003C]/45'
-                              : 'text-slate-400 hover:bg-white/5 hover:text-[#E2E8F0] border border-transparent'
-                          }`}
-                        >
-                          <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
-                          <span className="flex-1 truncate">{item.label}</span>
-                          {isActive && <ChevronRight className="w-3.5 h-3.5 text-[#FF003C]" />}
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
+              <div>
+                <span className="font-extrabold text-sm tracking-tight text-white flex items-center gap-1.5">
+                  Hostel <span className="text-[#E2E8F0]">MS</span>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#FF003C] text-white font-bold">
+                    PRO
+                  </span>
+                </span>
+                <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block leading-none mt-0.5">
+                  {user.role} Portal
+                </span>
               </div>
-            );
-          })}
-        </nav>
+            </Link>
 
-        {/* Sidebar Footer Logout */}
-        <div className="p-3 border-t border-white/10 bg-[#060608]">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-[#FF003C]/15 hover:text-white border border-transparent hover:border-[#FF003C]/40 transition"
-          >
-            <LogOut className="w-4 h-4 text-[#FF003C]" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 max-w-full overflow-x-hidden overflow-y-auto">
-        {/* Top Header Navigation (Desktop) */}
-        <header className="hidden md:flex h-16 bg-white/95 dark:bg-[#0A0A0C]/90 backdrop-blur-xl border-b border-slate-200 px-5 lg:px-8 items-center justify-between gap-4 sticky top-0 z-30 shadow-sm">
-          {/* Left: Page Title & Breadcrumb Navigation */}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium whitespace-nowrap">
-              <Link href="/dashboard" className="hover:text-[#FF003C] transition flex-shrink-0">
-                Hostel MS
+            {/* Traditional Horizontal Menu Links (Desktop lg+) */}
+            <nav className="hidden lg:flex items-center gap-1">
+              <Link
+                href="/dashboard"
+                className={`px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+                  pathname === '/dashboard'
+                    ? 'bg-[#FF003C] text-white shadow-sm'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
+              >
+                <LayoutDashboard className="w-3.5 h-3.5" />
+                <span>Home</span>
               </Link>
-              <ChevronRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
-              <span className="text-[#FF003C] font-semibold truncate">{currentTitle}</span>
-            </div>
-            <p className="text-sm font-bold text-slate-900 truncate">{currentTitle}</p>
+
+              {navGroups.map((group) => {
+                const groupItems = allowedNavItems.filter((i) => i.group === group.key);
+                if (groupItems.length === 0) return null;
+                const hasActiveChild = groupItems.some(
+                  (item) => pathname === item.href || pathname.startsWith(item.href + '/')
+                );
+                const isOpen = openNavGroup === group.key;
+
+                return (
+                  <div key={group.key} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenNavGroup(isOpen ? null : group.key);
+                        setShowProfileMenu(false);
+                        setShowNotifications(false);
+                      }}
+                      className={`px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center gap-1 ${
+                        hasActiveChild || isOpen
+                          ? 'bg-white/12 text-white border border-[#FF003C]/50'
+                          : 'text-slate-300 hover:bg-white/10 hover:text-white border border-transparent'
+                      }`}
+                    >
+                      <span>{group.title}</span>
+                      <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    {isOpen && (
+                      <div className="absolute left-0 mt-2 w-60 rounded-xl bg-[#111116] border border-[#E2E8F0]/20 shadow-2xl z-40 py-1.5 overflow-hidden">
+                        <div className="px-3.5 py-1.5 border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          {group.title}
+                        </div>
+                        {groupItems.map((item) => {
+                          const Icon = item.icon;
+                          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setOpenNavGroup(null)}
+                              className={`flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium transition ${
+                                isActive
+                                  ? 'bg-[#FF003C]/20 text-white font-bold border-l-2 border-l-[#FF003C]'
+                                  : 'text-slate-300 hover:bg-white/8 hover:text-white'
+                              }`}
+                            >
+                              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
+                              <span>{item.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </nav>
           </div>
 
-          {/* Center: Global Search + Command Palette Trigger (Admin & Warden Only) */}
-          {isStaff && (
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <form onSubmit={handleSearchSubmit} className="relative hidden lg:block w-56 xl:w-72">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#FF003C]" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search residents, rooms, beds..."
-                  className="w-full pl-9 pr-14 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#FF003C]/40 focus:border-[#FF003C] transition"
-                />
+          {/* Right: Search, Theme, Notifications Bell, User Menu & Mobile Menu Toggle */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            {isStaff && (
+              <>
+                <form onSubmit={handleSearchSubmit} className="relative hidden xl:block w-52">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#FF003C]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search records..."
+                    className="w-full pl-8 pr-12 py-1.5 text-xs bg-white/5 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#FF003C]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCommandPalette(true)}
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono bg-white/10 text-slate-300 rounded hover:text-white flex items-center gap-0.5"
+                    title="Quick Launcher (Ctrl+K)"
+                  >
+                    <Command className="w-2.5 h-2.5" />K
+                  </button>
+                </form>
                 <button
                   type="button"
                   onClick={() => setShowCommandPalette(true)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-slate-200/70 dark:bg-zinc-900 text-slate-500 dark:text-slate-300 rounded border border-slate-300 dark:border-white/15 hover:text-[#FF003C] flex items-center gap-0.5"
-                  title="Open Quick Command Launcher (Ctrl+K)"
+                  className="xl:hidden p-2 rounded-lg border border-white/15 bg-white/5 hover:border-[#FF003C]/50 text-slate-200 transition"
+                  title="Quick Search (Ctrl+K)"
+                  aria-label="Quick Search"
                 >
-                  <Command className="w-2.5 h-2.5" />K
+                  <Search className="w-4 h-4 text-[#FF003C]" />
                 </button>
-              </form>
-              <button
-                type="button"
-                onClick={() => setShowCommandPalette(true)}
-                className="lg:hidden p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FF003C]/40 text-[#FF003C] transition"
-                title="Quick Search & Command Palette (Ctrl+K)"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+              </>
+            )}
 
-          {/* Right Action Icons & Profile Menu */}
-          <div className="flex items-center gap-2.5 flex-shrink-0">
-            {/* Theme Switcher */}
             <button
+              type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-cyan-500/40 text-slate-600 transition"
-              title={theme === 'dark' ? 'Switch to Clean Light Mode' : 'Switch to Colorful Dark Mode'}
+              className="p-2 rounded-lg border border-white/15 bg-white/5 hover:border-[#FF003C]/50 text-slate-200 transition"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-indigo-600" />
+              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenNotifications}
+              aria-label="Notifications"
+              title="Notifications"
+              className="relative p-2 rounded-lg border border-white/15 bg-white/5 hover:border-[#FF003C]/50 text-slate-200 transition"
+            >
+              <Bell className="w-4 h-4 text-[#FF003C]" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#FF003C] text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">
+                  {unreadCount}
+                </span>
               )}
             </button>
 
-            {/* Notification Bell */}
-            <div className="relative">
+            {/* Profile Dropdown */}
+            <div className="relative pl-1 sm:pl-2 border-l border-white/15 hidden sm:block">
               <button
                 type="button"
-                onClick={handleOpenNotifications}
-                className="relative p-2 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FF003C]/50 text-slate-600 transition"
-                title="Notifications"
-                aria-label="Notifications"
-              >
-                <Bell className="w-4 h-4 text-[#FF003C]" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-[#FF003C] text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* Interactive Profile Menu */}
-            <div className="relative pl-2 border-l border-slate-200">
-              <button
                 onClick={() => {
                   setShowProfileMenu(!showProfileMenu);
                   setShowNotifications(false);
+                  setOpenNavGroup(null);
                 }}
-                className="flex items-center gap-2.5 py-1 px-2 rounded-xl hover:bg-slate-100 transition"
+                className="flex items-center gap-2 py-1 px-2 rounded-lg hover:bg-white/10 transition"
               >
-                <div className="text-right">
-                  <span className="block text-xs font-bold text-slate-900">{user.name}</span>
-                  <span className="block text-[10px] font-semibold text-cyan-600 dark:text-cyan-400">{user.role}</span>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-500 to-violet-600 text-white flex items-center justify-center text-xs font-bold shadow">
+                <div className="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF003C] to-zinc-700 text-white flex items-center justify-center text-xs font-bold">
                   {user.name.charAt(0)}
+                </div>
+                <div className="text-left hidden md:block">
+                  <span className="block text-xs font-bold text-white leading-tight">{user.name}</span>
+                  <span className="block text-[10px] font-semibold text-[#FF003C] leading-tight">{user.role}</span>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
@@ -670,10 +579,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     onClick={() => setShowProfileMenu(false)}
                     className="flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-slate-50 font-medium"
                   >
-                    <Settings className="w-3.5 h-3.5 text-cyan-500" />
-                    <span>Profile & Security Settings</span>
+                    <Settings className="w-3.5 h-3.5 text-[#FF003C]" />
+                    <span>Profile &amp; Security Settings</span>
                   </Link>
                   <button
+                    type="button"
                     onClick={() => {
                       toggleTheme();
                       setShowProfileMenu(false);
@@ -681,10 +591,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     className="w-full flex items-center gap-2.5 px-4 py-2 text-slate-700 hover:bg-slate-50 font-medium text-left"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Colorful'}</span>
+                    <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
                   </button>
                   <div className="my-1 border-t border-slate-200" />
                   <button
+                    type="button"
                     onClick={handleLogout}
                     className="w-full flex items-center gap-2.5 px-4 py-2 text-rose-600 hover:bg-rose-50 font-semibold text-left"
                   >
@@ -694,11 +605,106 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </div>
               )}
             </div>
-          </div>
-        </header>
 
+            {/* Mobile/Tablet Dropdown Toggle (< lg) */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="lg:hidden p-2 rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:text-white"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Classic Slide-Down Mobile/Tablet Menu Panel */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-[#0E0E13] border-t border-white/10 max-h-[80vh] overflow-y-auto px-4 py-4 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div>
+                <p className="text-xs font-bold text-white">{user.name}</p>
+                <span className={`inline-block mt-0.5 px-1.5 py-0.5 border text-[9px] font-bold rounded ${roleBadgeClass}`}>
+                  {user.role}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF003C]/15 text-rose-300 border border-[#FF003C]/40 text-xs font-semibold"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
+
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold ${
+                pathname === '/dashboard' ? 'bg-[#FF003C] text-white' : 'text-slate-300 hover:bg-white/5'
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4" />
+              <span>Home Overview</span>
+            </Link>
+
+            {navGroups.map((group) => {
+              const groupItems = allowedNavItems.filter((i) => i.group === group.key);
+              if (groupItems.length === 0) return null;
+              return (
+                <div key={group.key} className="space-y-1">
+                  <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    {group.title}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                    {groupItems.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium ${
+                            isActive
+                              ? 'bg-[#FF003C]/20 text-white border border-[#FF003C]/45'
+                              : 'text-slate-300 hover:bg-white/5'
+                          }`}
+                        >
+                          <Icon className={`w-4 h-4 ${isActive ? 'text-[#FF003C]' : 'text-slate-400'}`} />
+                          <span>{item.label}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </header>
+
+      {/* Traditional Sub-Header Breadcrumb Strip */}
+      <div className="border-b border-slate-200 bg-white/80 dark:bg-[#0D0D11]/90 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium min-w-0">
+            <Link href="/dashboard" className="hover:text-[#FF003C] transition flex-shrink-0">
+              Hostel MS
+            </Link>
+            <ChevronRight className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+            <span className="text-[#FF003C] font-bold truncate">{currentTitle}</span>
+          </div>
+          <span className="text-[11px] font-medium text-slate-500 hidden sm:inline">
+            Signed in as <strong className="text-slate-800">{user.name}</strong>
+          </span>
+        </div>
+      </div>
+
+      {/* Main Content Area (Full Width Centered Container) */}
+      <div className="flex-1 flex flex-col min-w-0 max-w-full">
         {/* Main Content Body */}
-        <main className="flex-1 p-4 md:p-7 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {isRouteAllowed ? (
             children
           ) : (
