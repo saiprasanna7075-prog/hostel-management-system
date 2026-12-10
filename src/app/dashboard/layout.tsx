@@ -99,9 +99,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         router.push('/login');
       })
       .finally(() => setLoading(false));
+  }, [router]);
 
+  // Auto-close dropdowns and refresh notifications on route change
+  useEffect(() => {
+    setOpenNavGroup(null);
+    setMobileMenuOpen(false);
     loadNotifications();
-  }, [router, pathname]);
+  }, [pathname]);
 
   // Periodic live notification sync every 30s
   useEffect(() => {
@@ -351,11 +356,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { key: 'ADMIN', title: user.role === 'RESIDENT' ? 'Account & Help' : 'Administration' },
   ];
 
-  // Auto-close dropdowns on Escape key or route change
-  useEffect(() => {
-    setOpenNavGroup(null);
-    setMobileMenuOpen(false);
-  }, [pathname]);
   const isStaff = user.role === 'ADMIN' || user.role === 'WARDEN';
   const isRouteAllowed =
     isStaff ||
