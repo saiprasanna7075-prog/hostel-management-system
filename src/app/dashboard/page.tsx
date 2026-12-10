@@ -178,47 +178,47 @@ export default function DashboardPage() {
         {/* 12-Col Modern Bento Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Smart Room Key Card (Col 1-7) */}
-          <div className="lg:col-span-7 rounded-2xl bg-gradient-to-br from-[#0A0A0C] via-[#121218] to-[#21060D] border border-[#E2E8F0]/20 p-6 text-white shadow-xl flex flex-col justify-between gap-5">
+          <div className="lg:col-span-7 rounded-2xl bg-[#111115] border border-[#27272A] p-6 text-[#F4F4F5] flex flex-col justify-between gap-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-[#FF003C] block">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-[#F43F5E] block">
                   Smart Room Pass
                 </span>
                 {activeAlloc ? (
                   <div className="mt-1">
-                    <h2 className="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight">
+                    <h2 className="text-2xl sm:text-3xl font-semibold font-mono tracking-tight text-[#F4F4F5]">
                       Room {activeAlloc.bed?.room?.roomNumber} &bull; Bed {activeAlloc.bed?.bedNumber}
                     </h2>
-                    <p className="text-xs text-slate-300 mt-1">
+                    <p className="text-xs text-[#A1A1AA] mt-1">
                       {activeAlloc.bed?.room?.floor?.block?.hostel?.name || 'Hostel'} &bull;{' '}
                       {activeAlloc.bed?.room?.floor?.block?.name} &bull; {activeAlloc.bed?.room?.floor?.name}
                     </p>
                   </div>
                 ) : (
                   <div className="mt-1">
-                    <h2 className="text-xl font-bold text-amber-300">No Room Assigned Yet</h2>
-                    <p className="text-xs text-slate-300 mt-1">
+                    <h2 className="text-xl font-semibold text-amber-400">No Room Assigned Yet</h2>
+                    <p className="text-xs text-[#A1A1AA] mt-1">
                       Select an eligible hostel block and bed in one click.
                     </p>
                   </div>
                 )}
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-2.5 py-1 rounded-full bg-[#1C1C22] border border-[#27272A] text-[10px] font-medium uppercase tracking-wider text-[#F4F4F5]">
                 {activeAlloc ? (activeAlloc.checkInDate ? 'Checked In' : 'Allocated') : 'Unassigned'}
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
+            <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#27272A]">
               <Link
                 href="/dashboard/block-mates"
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition"
+                className="px-3 py-1.5 rounded-lg bg-[#1C1C22] hover:bg-[#27272A] border border-[#27272A] text-xs font-medium text-[#F4F4F5] transition-colors"
               >
                 Block Mates Directory &rarr;
               </Link>
               {!activeAlloc && (
                 <Link
                   href="/dashboard/choose-block"
-                  className="px-3 py-1.5 rounded-lg bg-[#FF003C] hover:brightness-110 text-xs font-bold text-white transition"
+                  className="px-3 py-1.5 rounded-lg bg-[#F43F5E] hover:bg-[#E11D48] text-xs font-medium text-white transition-colors"
                 >
                   Select Room Now &rarr;
                 </Link>
@@ -359,11 +359,11 @@ export default function DashboardPage() {
       {/* Compact Command Header + Quick Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#FF003C]">
-            <span className="w-2 h-2 rounded-full bg-[#FF003C] animate-pulse shadow-[0_0_8px_#FF003C]" />
+          <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[#F43F5E]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F43F5E]" />
             <span>{isAdmin ? 'Live Command HUD' : 'Warden Scoped HUD'}</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 mt-0.5">
             {isAdmin ? 'Hostel Control Center' : 'Assigned Block Operations'}
           </h1>
         </div>
@@ -371,14 +371,14 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/dashboard/structure"
-            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#FF003C]/50 text-xs font-bold text-slate-800 flex items-center gap-1.5 transition"
+            className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-[#F43F5E]/40 text-xs font-medium text-slate-800 flex items-center gap-1.5 transition-colors"
           >
-            <Building2 className="w-3.5 h-3.5 text-[#FF003C]" />
+            <Building2 className="w-3.5 h-3.5 text-[#F43F5E]" />
             <span>Structure Setup</span>
           </Link>
           <Link
             href="/dashboard/allocations"
-            className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
           >
             <CheckSquare className="w-3.5 h-3.5" />
             <span>Allocate Bed</span>
@@ -389,56 +389,56 @@ export default function DashboardPage() {
       {/* 12-Col Telemetry Bento Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Main Telemetry Capacity Bento Card (Col 1-8) */}
-        <div className="lg:col-span-8 rounded-2xl bg-gradient-to-br from-[#0A0A0C] via-[#121218] to-[#20060D] border border-[#E2E8F0]/20 p-5 sm:p-6 text-white shadow-xl flex flex-col justify-between gap-5">
+        <div className="lg:col-span-8 rounded-2xl bg-[#111115] border border-[#27272A] p-5 sm:p-6 text-[#F4F4F5] flex flex-col justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-widest text-[#E2E8F0]/60 block">
+              <span className="text-[10px] font-semibold uppercase tracking-widest text-[#A1A1AA] block">
                 Real-Time Accommodation Utilization
               </span>
               <div className="flex items-baseline gap-2.5 mt-1">
-                <span className="text-3xl sm:text-4xl font-extrabold tabular-nums text-white">{occPct}%</span>
-                <span className="text-xs text-[#FF003C] font-semibold">
+                <span className="text-3xl sm:text-4xl font-semibold tabular-nums text-[#F4F4F5]">{occPct}%</span>
+                <span className="text-xs text-[#F43F5E] font-medium">
                   {stats?.occupiedBeds || 0} of {stats?.totalBeds || 0} beds active
                 </span>
               </div>
             </div>
             <Link
               href="/dashboard/availability"
-              className="self-start px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold text-[#E2E8F0] transition"
+              className="self-start px-3 py-1.5 rounded-lg bg-[#1C1C22] hover:bg-[#27272A] border border-[#27272A] text-xs font-medium text-[#F4F4F5] transition-colors"
             >
               Open Bed Matrix &rarr;
             </Link>
           </div>
 
-          {/* Slim Laser Crimson Progress Track */}
-          <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          {/* Minimal Crimson Utilization Bar */}
+          <div className="w-full h-1.5 rounded-full bg-[#1C1C22] overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#FF003C] to-rose-400 transition-all duration-500 shadow-[0_0_12px_#FF003C]"
+              className="h-full rounded-full bg-[#F43F5E] transition-all duration-300"
               style={{ width: `${Math.min(100, occPct)}%` }}
             />
           </div>
 
           {/* 4 Inline Compact Metrics Inside One Unified Card */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/10">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-[#27272A]">
             <Link href="/dashboard/residents" className="group">
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Residents</span>
-              <span className="text-xl font-extrabold text-white group-hover:text-[#FF003C] tabular-nums transition">
+              <span className="text-[10px] uppercase tracking-wider text-[#A1A1AA] block">Residents</span>
+              <span className="text-xl font-semibold text-[#F4F4F5] group-hover:text-[#F43F5E] tabular-nums transition-colors">
                 {stats?.totalResidents || 0}
               </span>
             </Link>
             <div>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Occupied</span>
-              <span className="text-xl font-extrabold text-[#FF003C] tabular-nums">{stats?.occupiedBeds || 0}</span>
+              <span className="text-[10px] uppercase tracking-wider text-[#A1A1AA] block">Occupied</span>
+              <span className="text-xl font-semibold text-[#F43F5E] tabular-nums">{stats?.occupiedBeds || 0}</span>
             </div>
             <Link href="/dashboard/availability" className="group">
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Free Beds</span>
-              <span className="text-xl font-extrabold text-emerald-400 group-hover:underline tabular-nums">
+              <span className="text-[10px] uppercase tracking-wider text-[#A1A1AA] block">Free Beds</span>
+              <span className="text-xl font-semibold text-emerald-400 group-hover:underline tabular-nums">
                 {stats?.availableBeds || 0}
               </span>
             </Link>
             <div>
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 block">Total Capacity</span>
-              <span className="text-xl font-extrabold text-[#E2E8F0] tabular-nums">{stats?.totalBeds || 0}</span>
+              <span className="text-[10px] uppercase tracking-wider text-[#A1A1AA] block">Total Capacity</span>
+              <span className="text-xl font-semibold text-[#F4F4F5] tabular-nums">{stats?.totalBeds || 0}</span>
             </div>
           </div>
         </div>
