@@ -115,9 +115,23 @@ export async function checkOutVisitor(
   return { success: true, code: 'SUCCESS', visitor: updated };
 }
 
-export async function getVisitors(filters?: { residentId?: string; search?: string }) {
+export async function getVisitors(filters?: {
+  residentId?: string;
+  search?: string;
+  allowedBlockIds?: string[];
+}) {
   const where: any = {};
   if (filters?.residentId) where.residentId = filters.residentId;
+  if (filters?.allowedBlockIds !== undefined) {
+    where.resident = {
+      allocations: {
+        some: {
+          status: 'ACTIVE',
+          bed: { room: { floor: { blockId: { in: filters.allowedBlockIds } } } },
+        },
+      },
+    };
+  }
   if (filters?.search) {
     where.OR = [
       { visitorName: { contains: filters.search } },

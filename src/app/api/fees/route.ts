@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getFeeRecords, createFeeRecord } from '@/services/feeService';
+import { getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest) {
   const session = await getCurrentUser();
@@ -14,7 +15,13 @@ export async function GET(req: NextRequest) {
   // Residents only see their own fees
   const residentId = session.role === 'RESIDENT' ? (session.residentId || 'NONE') : (searchParams.get('residentId') || undefined);
 
-  const feeRecords = await getFeeRecords({ residentId, status });
+  let allowedBlockIds: string[] | undefined;
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    allowedBlockIds = scope.allowedBlockIds;
+  }
+
+  const feeRecords = await getFeeRecords({ residentId, status, allowedBlockIds });
   return NextResponse.json({ success: true, feeRecords });
 }
 

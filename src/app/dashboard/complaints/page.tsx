@@ -16,6 +16,7 @@ import { formatDate } from '@/lib/utils';
 
 export default function ComplaintsPage() {
   const [complaints, setComplaints] = useState<any[]>([]);
+  const [residentsList, setResidentsList] = useState<any[]>([]);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('');
@@ -23,6 +24,7 @@ export default function ComplaintsPage() {
   // Submit Modal
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submitForm, setSubmitForm] = useState({
+    residentId: '',
     category: 'Facilities',
     title: '',
     description: '',
@@ -48,7 +50,16 @@ export default function ComplaintsPage() {
 
       const [userData, compData] = await Promise.all([userRes.json(), compRes.json()]);
 
-      if (userData.success) setCurrentUser(userData.user);
+      if (userData.success) {
+        setCurrentUser(userData.user);
+        if (userData.user?.role !== 'RESIDENT') {
+          const resRes = await fetch('/api/residents');
+          const resData = await resRes.json();
+          if (resData.success) {
+            setResidentsList(resData.residents || []);
+          }
+        }
+      }
       if (compData.success) setComplaints(compData.complaints || []);
     } catch (err) {
       console.error(err);
@@ -63,6 +74,11 @@ export default function ComplaintsPage() {
 
   const handleSubmitComplaint = async (e: React.FormEvent) => {
     e.preventDefault();
+    const filingForStaff = currentUser?.role !== 'RESIDENT';
+    if (filingForStaff && !submitForm.residentId) {
+      setMessage({ type: 'error', text: 'Please select a resident for whom this grievance is raised' });
+      return;
+    }
     if (!submitForm.title.trim() || !submitForm.description.trim()) {
       setMessage({ type: 'error', text: 'Title and description are mandatory' });
       return;
@@ -82,7 +98,7 @@ export default function ComplaintsPage() {
       } else {
         setMessage({ type: 'success', text: 'Grievance ticket submitted successfully as OPEN!' });
         setShowSubmitModal(false);
-        setSubmitForm({ category: 'Facilities', title: '', description: '', priority: 'MEDIUM' });
+        setSubmitForm({ residentId: '', category: 'Facilities', title: '', description: '', priority: 'MEDIUM' });
         loadData();
       }
     } catch {
@@ -295,6 +311,25 @@ export default function ComplaintsPage() {
             </div>
 
             <form onSubmit={handleSubmitComplaint} className="p-6 space-y-4 text-xs">
+              {isStaff && (
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Select Resident *</label>
+                  <select
+                    required
+                    value={submitForm.residentId}
+                    onChange={(e) => setSubmitForm({ ...submitForm, residentId: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none text-slate-900"
+                  >
+                    <option value="">-- Choose Resident --</option>
+                    {residentsList.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} ({r.studentId})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Category *</label>

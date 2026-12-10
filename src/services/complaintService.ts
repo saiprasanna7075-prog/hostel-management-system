@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { auditLog } from './auditService';
-import { notify } from './notificationService';
+import { notify, notifyStaffForResident } from './notificationService';
+import { getWardenScope } from './wardenScopeService';
 
 export interface SubmitComplaintInput {
   residentId: string;
@@ -50,6 +51,14 @@ export async function submitComplaint(
     newValue: complaint,
   });
 
+  await notifyStaffForResident({
+    residentId: data.residentId,
+    title: `New ${data.priority || 'MEDIUM'} Priority Complaint`,
+    message: `${complaint.resident.name}: "${complaint.title}" (${complaint.category})`,
+    type: data.priority === 'HIGH' ? 'ALERT' : 'WARNING',
+    link: '/dashboard/complaints',
+  });
+
   return {
     success: true,
     code: 'SUCCESS',
@@ -75,11 +84,33 @@ export async function updateComplaintStatus(
 
   const existing = await prisma.complaint.findUnique({
     where: { id: complaintId },
-    include: { resident: { include: { user: true } } },
+    include: {
+      resident: {
+        include: {
+          user: true,
+          allocations: {
+            where: { status: 'ACTIVE' },
+            include: { bed: { include: { room: { include: { floor: true } } } } },
+          },
+        },
+      },
+    },
   });
 
   if (!existing) {
     return { success: false, code: 'NOT_FOUND', message: 'Complaint not found' };
+  }
+
+  if (staff.role === 'WARDEN' && staff.userId) {
+    const scope = await getWardenScope(staff.userId);
+    const activeBlockId = existing.resident.allocations?.[0]?.bed?.room?.floor?.blockId;
+    if (!activeBlockId || !scope.allowedBlockIds.includes(activeBlockId)) {
+      return {
+        success: false,
+        code: 'DENIED',
+        message: 'Access Denied: You can only update complaints for residents in your assigned block',
+      };
+    }
   }
 
   // Path 2: Staff updates complaint (WB-RQ-02)
@@ -121,12 +152,29 @@ export async function updateComplaintStatus(
   };
 }
 
-export async function getComplaints(filters?: { residentId?: string; status?: string; category?: string }) {
+export async function getComplaints(filters?: {
+  residentId?: string;
+  status?: string;
+  category?: string;
+  allowedBlockIds?: string[];
+}) {
   return prisma.complaint.findMany({
     where: {
       ...(filters?.residentId ? { residentId: filters.residentId } : {}),
       ...(filters?.status ? { status: filters.status } : {}),
       ...(filters?.category ? { category: filters.category } : {}),
+      ...(filters?.allowedBlockIds !== undefined
+        ? {
+            resident: {
+              allocations: {
+                some: {
+                  status: 'ACTIVE',
+                  bed: { room: { floor: { blockId: { in: filters.allowedBlockIds } } } },
+                },
+              },
+            },
+          }
+        : {}),
     },
     orderBy: { createdAt: 'desc' },
     include: {

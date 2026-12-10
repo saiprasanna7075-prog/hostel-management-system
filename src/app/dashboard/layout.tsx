@@ -86,6 +86,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showTopProfileMenu, setShowTopProfileMenu] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [commandQuery, setCommandQuery] = useState('');
   const [selectedCmdIndex, setSelectedCmdIndex] = useState(0);
@@ -148,6 +149,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     setMobileMenuOpen(false);
     setShowProfileMenu(false);
+    setShowTopProfileMenu(false);
     setTooltip(null);
     loadNotifications();
   }, [pathname, loadNotifications]);
@@ -170,6 +172,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       } else if (e.key === 'Escape') {
         setShowCommandPalette(false);
         setShowProfileMenu(false);
+        setShowTopProfileMenu(false);
         setShowNotifications(false);
         setMobileMenuOpen(false);
       }
@@ -227,6 +230,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       return next;
     });
     setShowProfileMenu(false);
+    setShowTopProfileMenu(false);
   };
 
   const handleNotificationClick = async (n: any) => {
@@ -246,12 +250,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   };
 
   const handleLogout = async () => {
+    setShowProfileMenu(false);
+    setShowTopProfileMenu(false);
+    setMobileMenuOpen(false);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      router.push('/login');
-      router.refresh();
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch {
-      router.push('/login');
+      // Proceed with hard navigation even if network drops
+    } finally {
+      window.location.assign('/login');
     }
   };
 
@@ -634,6 +641,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               type="button"
               onClick={() => {
                 setShowProfileMenu((prev) => !prev);
+                setShowTopProfileMenu(false);
                 setShowNotifications(false);
               }}
               onMouseEnter={(e) => showFloatingTooltip(e, `${user.name} (${formatRoleLabel(user.role)})`)}
@@ -892,6 +900,83 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 </span>
               )}
             </button>
+
+            {/* Top-Right User Avatar Dropdown + Quick Sign Out */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTopProfileMenu((prev) => !prev);
+                  setShowNotifications(false);
+                  setShowProfileMenu(false);
+                }}
+                aria-label="User Profile Menu"
+                aria-expanded={showTopProfileMenu}
+                title={`${user.name} (${formatRoleLabel(user.role)})`}
+                className="relative w-9 h-9 rounded-full bg-slate-200 dark:bg-[#1C1C22] border border-slate-300 dark:border-[#27272A] hover:border-[#F43F5E]/60 text-slate-900 dark:text-[#F4F4F5] flex items-center justify-center text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F43F5E]/60"
+              >
+                <span>{user.name.charAt(0).toUpperCase()}</span>
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#09090B]"
+                />
+              </button>
+
+              {showTopProfileMenu && (
+                <>
+                  <div
+                    className="fixed inset-0 z-30"
+                    onClick={() => setShowTopProfileMenu(false)}
+                    aria-hidden="true"
+                  />
+                  <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-white dark:bg-[#111115] border border-slate-200 dark:border-[#27272A] shadow-2xl overflow-hidden py-1.5 text-xs z-50">
+                    <div className="px-4 py-2.5 border-b border-slate-100 dark:border-[#27272A]">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-semibold text-slate-900 dark:text-[#F4F4F5] truncate">{user.name}</p>
+                        <span className="px-1.5 py-0.5 rounded bg-[#F43F5E]/10 text-[#F43F5E] border border-[#F43F5E]/25 text-[9px] font-semibold uppercase tracking-wider">
+                          {formatRoleLabel(user.role)}
+                        </span>
+                      </div>
+                      <p className="font-mono text-[11px] text-slate-500 dark:text-[#A1A1AA] mt-0.5">
+                        @{user.username}
+                      </p>
+                    </div>
+                    <Link
+                      href="/dashboard/settings"
+                      onClick={() => setShowTopProfileMenu(false)}
+                      className="flex items-center gap-2.5 px-4 py-2.5 text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-[#F4F4F5] hover:bg-slate-50 dark:hover:bg-[#1C1C22] transition-colors"
+                    >
+                      <Settings strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      <span>Profile &amp; Settings</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        toggleTheme();
+                        setShowTopProfileMenu(false);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-slate-600 dark:text-[#A1A1AA] hover:text-slate-900 dark:hover:text-[#F4F4F5] hover:bg-slate-50 dark:hover:bg-[#1C1C22] transition-colors text-left"
+                    >
+                      {theme === 'dark' ? (
+                        <Sun strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      ) : (
+                        <Moon strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      )}
+                      <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+                    </button>
+                    <div className="my-1 border-t border-slate-100 dark:border-[#27272A]" />
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[#F43F5E] hover:bg-[#F43F5E]/10 font-semibold text-left transition-colors"
+                    >
+                      <LogOut strokeWidth={1.75} className="w-3.5 h-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </header>
 

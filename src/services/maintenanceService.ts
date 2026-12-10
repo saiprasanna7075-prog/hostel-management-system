@@ -118,12 +118,34 @@ export async function updateMaintenanceStatus(
   };
 }
 
-export async function getMaintenanceRequests(filters?: { status?: string; category?: string; residentId?: string }) {
+export async function getMaintenanceRequests(filters?: {
+  status?: string;
+  category?: string;
+  residentId?: string;
+  allowedBlockIds?: string[];
+}) {
   return prisma.maintenanceRequest.findMany({
     where: {
       ...(filters?.status ? { status: filters.status } : {}),
       ...(filters?.category ? { category: filters.category } : {}),
       ...(filters?.residentId ? { residentId: filters.residentId } : {}),
+      ...(filters?.allowedBlockIds !== undefined
+        ? {
+            OR: [
+              { residentId: null },
+              {
+                resident: {
+                  allocations: {
+                    some: {
+                      status: 'ACTIVE',
+                      bed: { room: { floor: { blockId: { in: filters.allowedBlockIds } } } },
+                    },
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
     },
     orderBy: { createdAt: 'desc' },
     include: {

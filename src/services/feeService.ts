@@ -153,11 +153,27 @@ export async function recordPayment(
   };
 }
 
-export async function getFeeRecords(filters?: { residentId?: string; status?: string }) {
+export async function getFeeRecords(filters?: {
+  residentId?: string;
+  status?: string;
+  allowedBlockIds?: string[];
+}) {
   return prisma.feeRecord.findMany({
     where: {
       ...(filters?.residentId ? { residentId: filters.residentId } : {}),
       ...(filters?.status ? { status: filters.status } : {}),
+      ...(filters?.allowedBlockIds !== undefined
+        ? {
+            resident: {
+              allocations: {
+                some: {
+                  status: 'ACTIVE',
+                  bed: { room: { floor: { blockId: { in: filters.allowedBlockIds } } } },
+                },
+              },
+            },
+          }
+        : {}),
     },
     orderBy: { dueDate: 'asc' },
     include: {

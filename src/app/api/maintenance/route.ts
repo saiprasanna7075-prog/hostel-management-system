@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getMaintenanceRequests, createMaintenance } from '@/services/maintenanceService';
+import { getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest) {
   const session = await getCurrentUser();
@@ -14,7 +15,13 @@ export async function GET(req: NextRequest) {
 
   const residentId = session.role === 'RESIDENT' ? (session.residentId || 'NONE') : (searchParams.get('residentId') || undefined);
 
-  const requests = await getMaintenanceRequests({ residentId, status, category });
+  let allowedBlockIds: string[] | undefined;
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    allowedBlockIds = scope.allowedBlockIds;
+  }
+
+  const requests = await getMaintenanceRequests({ residentId, status, category, allowedBlockIds });
   return NextResponse.json({ success: true, requests });
 }
 

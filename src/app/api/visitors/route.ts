@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getVisitors, recordVisitor } from '@/services/visitorService';
+import { getWardenScope } from '@/services/wardenScopeService';
 
 export async function GET(req: NextRequest) {
   const session = await getCurrentUser();
@@ -13,7 +14,13 @@ export async function GET(req: NextRequest) {
 
   const residentId = session.role === 'RESIDENT' ? (session.residentId || 'NONE') : (searchParams.get('residentId') || undefined);
 
-  const visitors = await getVisitors({ residentId, search });
+  let allowedBlockIds: string[] | undefined;
+  if (session.role === 'WARDEN') {
+    const scope = await getWardenScope(session.userId);
+    allowedBlockIds = scope.allowedBlockIds;
+  }
+
+  const visitors = await getVisitors({ residentId, search, allowedBlockIds });
   return NextResponse.json({ success: true, visitors });
 }
 
